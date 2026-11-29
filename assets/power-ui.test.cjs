@@ -24,6 +24,7 @@ class Element {
   append(...children) { children.forEach(child => this.appendChild(child)); }
   setAttribute(name, value) {
     this.attributes[name] = String(value);
+    if (name === 'class') this.className = String(value);
     if (name.startsWith('data-')) this.dataset[name.slice(5).replace(/-([a-z])/g, (_, letter) => letter.toUpperCase())] = String(value);
   }
   getAttribute(name) {
@@ -31,6 +32,9 @@ class Element {
     return this.attributes[name] ?? null;
   }
   addEventListener(type, listener) { (this.listeners[type] ||= []).push(listener); }
+  removeEventListener(type, listener) { this.listeners[type] = (this.listeners[type] || []).filter(item => item !== listener); }
+  removeChild(child) { this.children = this.children.filter(item => item !== child); child.parentNode = null; return child; }
+  getBoundingClientRect() { return {width: this.clientWidth || 800, height: 460}; }
   async emit(type) { await Promise.all((this.listeners[type] || []).map(listener => listener({target: this, preventDefault() {}}))); }
   async click() { if (!this.disabled) await this.emit('click'); }
   focus() { this.document.activeElement = this; }
@@ -67,13 +71,17 @@ function fixture() {
 function harness() {
   const document = {activeElement: null, hidden: false};
   document.createElement = tag => new Element(tag, document);
+  document.createElementNS = (_namespace, tag) => new Element(tag, document);
   document.body = document.createElement('body');
   const host = document.createElement('section'); host.className = 'live-power'; document.body.appendChild(host);
   const calls = {load: [], weeks: 0, players: 0, build: 0, fetch: 0};
   let current = fixture();
   const snapshot = {fetchedAt: Date.now(), currentWeek: 11, rosters: current.rows};
   const intervals = [];
-  const window = {LEAGUE: {managers: current.rows, avatars: {}, championsByYear: {}}, addEventListener() {}};
+  const windowEvents = {};
+  const window = {LEAGUE: {managers: current.rows, avatars: {}, championsByYear: {}}, innerWidth: 1280,
+    addEventListener(type, listener) { (windowEvents[type] ||= []).push(listener); },
+    removeEventListener(type, listener) { windowEvents[type] = (windowEvents[type] || []).filter(item => item !== listener); }};
   const context = {window, document, Intl, Date, setTimeout, clearTimeout,
     setInterval: callback => { intervals.push(callback); return intervals.length; }, clearInterval() {},
     fetch: async () => { calls.fetch++; throw Error('Power chart must not fetch its own data'); }};
@@ -86,7 +94,7 @@ function harness() {
     phase: () => ({key: 'scheduled', label: 'Week 11 · Scheduled'})
   };
   vm.runInNewContext(script, context, {filename: 'app.js'});
-  return {context, document, host, calls, intervals, ranking: () => current, setRanking: ranking => { current = ranking; }};
+  return {context, document, host, calls, intervals, windowEvents, ranking: () => current, setRanking: ranking => { current = ranking; }};
 }
 
 async function settle() { for (let turn = 0; turn < 5; turn++) await new Promise(resolve => setImmediate(resolve)); }
@@ -242,4 +250,46 @@ test('manual refresh and method disclosure retain their control focus and open s
   assert.equal(h.host.querySelector('.power-insights-disclosure').open, true);
   assert.equal(h.calls.load.at(-1).force, true);
   assert.equal(h.calls.fetch, 0);
+});
+
+test('rank-change labels use adjacent model checkpoints and explicitly identify the live comparison', () => {
+  const h = harness();
+  h.context.window.FarmhoodPowerJourneyModel = require('./power-journey-model.js');
+  const ranking = h.ranking(), row = ranking.rows[0];
+  ranking.trendLabels = ['Pre', 'W11', 'W12 Live']; ranking.provisional = true;
+  ranking.trend[row.name] = [12, 8, 5]; row.rank = 5; row.previousRank = 11; row.movement = 6;
+  const board = h.context.renderPowerRankList(ranking, new Set());
+  assert.match(board.querySelector('.power-bar-comparison').textContent, /Week 11 final → Week 12 Live/);
+  assert.equal(board.querySelector('.power-bar-move').textContent, '#8 → #5 · ↑3');
+  assert.match(board.querySelector('summary').getAttribute('aria-label'), /Up 3 spots.*Week 11 final → Week 12 Live/);
+  ranking.trend[row.name][1] = null;
+  assert.equal(h.context.powerRankTransition(row, ranking), '—', 'unknown history cannot fall back to a stale cached change');
+  assert.equal(h.context.powerMove(row, ranking).label, 'Previous checkpoint unavailable');
+});
+
+test('real journey modules preserve selection, range, table visibility and keyboard focus through polling', async () => {
+  const h = harness(), ranking = h.ranking();
+  ranking.trendLabels = ['Pre', 'W10', 'W11', 'W12 Live']; ranking.provisional = true; ranking.scoredWeeks = 12;
+  ranking.rows.forEach((row, index) => { ranking.trend[row.name] = [row.rank, (index + 5) % 12 + 1, (index + 3) % 12 + 1, row.rank]; });
+  for (const file of ['power-journey-model.js', 'power-journey.js']) vm.runInNewContext(fs.readFileSync(require.resolve('./' + file), 'utf8'), h.context, {filename: file});
+  h.context.mountLivePower(h.host); await settle();
+  assert.equal(h.host.querySelectorAll('.power-journey-select').length, 1);
+  let select = h.host.querySelector('.power-journey-select');
+  assert.equal(select.querySelectorAll('option').length, 13);
+  select.value = managerNames[7]; await select.emit('change');
+  const recent = h.host.querySelectorAll('.power-journey-range').find(button => button.textContent === 'Last 5 checkpoints');
+  await recent.click();
+  let data = h.host.querySelector('.power-journey-data'); data.open = true; await data.emit('toggle');
+  select.focus(); await h.intervals[0](); await settle();
+  select = h.host.querySelector('.power-journey-select'); data = h.host.querySelector('.power-journey-data');
+  assert.equal(select.value, managerNames[7]);
+  assert.equal(h.document.activeElement, select);
+  assert.equal(h.host.querySelectorAll('.power-journey-range').find(button => button.textContent === 'Last 5 checkpoints').getAttribute('aria-pressed'), 'true');
+  assert.equal(data.open, true);
+  data.querySelector('summary').focus(); await h.intervals[0](); await settle();
+  assert.equal(h.document.activeElement, h.host.querySelector('.power-journey-data').querySelector('summary'));
+  assert.equal(h.host.querySelector('.power-journey-data').open, true);
+  assert.equal(h.windowEvents.resize.length, 1, 'the previous widget must release its resize listener');
+  assert.equal(h.calls.load.length, 3); assert.equal(h.calls.weeks, 3); assert.equal(h.calls.players, 3);
+  assert.equal(h.calls.fetch, 0, 'journey controls must not add data requests');
 });

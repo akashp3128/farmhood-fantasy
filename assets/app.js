@@ -476,7 +476,8 @@ function renderPower(){
 }
 
 function mountLivePower(node){
-  let request=0,hasRendered=false,trendChart=null,insightsOpen=false;
+  let request=0,hasRendered=false,journeyController=null,insightsOpen=false;
+  const journeyState={focus:undefined,range:null,rangeTouched:false};
   const openManagers=new Set();
   const update=async force=>{
     const token=++request;
@@ -492,29 +493,24 @@ function mountLivePower(node){
       const focusedControl=liveFocusKey(node);
       const focused=document.activeElement&&node.contains(document.activeElement)&&document.activeElement.closest&&document.activeElement.closest('.power-rank-item');
       const focusedManager=focused&&focused.dataset.manager;
-      if(trendChart&&typeof trendChart.destroy==='function'){trendChart.destroy();trendChart=null;}
+      if(journeyController){journeyController.dispose();journeyController=null;}
       node.innerHTML='';node.appendChild(liveStatusBar(snapshot,()=>update(true)));
       if(players.source==='unavailable')node.appendChild(liveError('Starter projections are temporarily unavailable, so lineup strength is neutral and the remaining live signals stay unchanged.'));
       if(ranking.provisional)node.appendChild(el('div','note live-provisional','● Provisional: the current week is still in progress, so scores and matchup leaders can move this table until Sleeper finalizes the results.'));
       node.appendChild(renderPowerRankList(ranking,openManagers));
-      const insights=el('div','power-insights');insights.appendChild(renderPowerStorylines(ranking));
-      let trendCanvas=null;
-      if(ranking.trendLabels.length>1){
-        trendCanvas=chartCanvas(insights,'Rank Movement <span class="badge muted">weekly checkpoints · current top 6</span>',340);
-      }else{
-        const trend=el('section','section power-trend-empty');
-        trend.appendChild(el('h2','h','<span class="bar"></span>Rank Movement'));
-        trend.appendChild(el('div','note','The first trend line appears when Week 1 scoring begins. Every checkpoint after that compares against the previous cumulative ranking.'));
-        insights.appendChild(trend);
+      if(window.FarmhoodPowerJourney){
+        const journey=el('div','power-journey-mount');node.appendChild(journey);
+        journeyController=window.FarmhoodPowerJourney.mount(journey,{ranking,state:journeyState,colorFor:powerBarColor});
       }
+      const insights=el('div','power-insights');insights.appendChild(renderPowerStorylines(ranking));
       if(!ranking.scoredWeeks){
         insights.appendChild(el('div','note','Preseason model: <b>80% all-time foundation + 20% current starting-lineup strength.</b> Results gain another 20 points of weight after each finalized week and fully take over after Week 4.'));
       }
       insights.appendChild(el('div','note live-formula','2026 formula: <b>30% all-play · 25% scoring · 20% record · 15% starting-lineup strength · 10% recent form.</b> Historical weight fades completely by Week 4.'));
-      const disclosure=clarityDisclosure('Movement & Method','Storylines, checkpoint chart and the complete scoring formula',insights,{className:'power-insights-disclosure',open:insightsOpen});
+      const disclosure=clarityDisclosure('Behind the Rankings','Form, lineup strength, luck and the complete scoring formula',insights,{className:'power-insights-disclosure',open:insightsOpen});
       disclosure.querySelector(':scope>summary').dataset.liveFocusKey='power-insights';
-      disclosure.addEventListener('toggle',()=>{insightsOpen=disclosure.open;if(disclosure.open&&trendCanvas&&!trendChart)trendChart=drawPowerTrend(trendCanvas,ranking);});
-      node.appendChild(disclosure);if(disclosure.open&&trendCanvas)trendChart=drawPowerTrend(trendCanvas,ranking);
+      disclosure.addEventListener('toggle',()=>{insightsOpen=disclosure.open;});
+      node.appendChild(disclosure);
       if(focusedManager){
         const focusedItem=[...node.querySelectorAll('.power-rank-item')].find(item=>item.dataset.manager===focusedManager);
         const summary=focusedItem&&focusedItem.querySelector('summary');if(summary)summary.focus({preventScroll:true});
@@ -534,9 +530,20 @@ function mountLivePower(node){
 
 function powerMove(row,ranking){
   if(!ranking.scoredWeeks)return {text:'—',label:'Preseason position',cls:'flat'};
-  if(row.movement>0)return {text:'↑'+row.movement,label:`Up ${row.movement} ${row.movement===1?'spot':'spots'}`,cls:'up'};
-  if(row.movement<0)return {text:'↓'+Math.abs(row.movement),label:`Down ${Math.abs(row.movement)} ${Math.abs(row.movement)===1?'spot':'spots'}`,cls:'down'};
+  const model=window.FarmhoodPowerJourneyModel,change=model&&model.movement(row,ranking);
+  if(change&&!change.available)return {text:'—',label:'Previous checkpoint unavailable',cls:'flat'};
+  const delta=change?change.delta:row.movement;
+  if(delta>0)return {text:'↑'+delta,label:`Up ${delta} ${delta===1?'spot':'spots'}`,cls:'up'};
+  if(delta<0)return {text:'↓'+Math.abs(delta),label:`Down ${Math.abs(delta)} ${Math.abs(delta)===1?'spot':'spots'}`,cls:'down'};
   return {text:'—',label:'No change',cls:'flat'};
+}
+function powerRankTransition(row,ranking){
+  const model=window.FarmhoodPowerJourneyModel,change=model&&model.movement(row,ranking);
+  return ranking.scoredWeeks&&change&&change.available?change.text:powerMove(row,ranking).text;
+}
+function powerMovementContext(ranking){
+  const model=window.FarmhoodPowerJourneyModel,comparison=model&&model.comparison(ranking);
+  return comparison&&comparison.available?comparison.text:ranking.scoredWeeks?(ranking.movementContext||'vs previous checkpoint'):'Movement begins after the first scoring checkpoint';
 }
 
 // Muted manager colors are identities, never a rank or a good/bad signal.
@@ -585,6 +592,7 @@ function renderPowerRankList(ranking,openManagers){
   const confidence=el('span','badge blue');confidence.textContent=ranking.confidence;title.appendChild(confidence);
   const hint=el('p','power-bar-hint');hint.textContent='The whole league, at a glance. Open a row for the breakdown.';
   head.append(title,hint);section.appendChild(head);section.setAttribute('aria-labelledby',title.id);
+  const comparison=el('p','power-bar-comparison');comparison.textContent='Movement: '+powerMovementContext(ranking);section.appendChild(comparison);
   const axis=el('div','power-bar-axis');axis.setAttribute('aria-hidden','true');
   const managerLabel=el('span','power-bar-axis-manager');managerLabel.textContent='Manager';
   const ticks=el('span','power-bar-ticks');[0,25,50,75,100].forEach(value=>{const tick=el('span','');tick.textContent=String(value);ticks.appendChild(tick);});
@@ -594,12 +602,12 @@ function renderPowerRankList(ranking,openManagers){
     const move=powerMove(row,ranking),score=powerBarScore(row.power),item=el('li',''),details=el('details','power-rank-item power-bar-row');
     details.dataset.manager=row.name;details.open=openManagers.has(row.name);
     const summary=el('summary','power-bar-summary');
-    summary.setAttribute('aria-label',`Rank ${row.rank}: ${row.name}. Power score ${score.available?score.label+' out of 100':'unavailable'}. Record ${recordLabel(row)}. ${move.label}${ranking.scoredWeeks?' '+ranking.movementContext:''}. Power score breakdown.`);
+    summary.setAttribute('aria-label',`Rank ${row.rank}: ${row.name}. Power score ${score.available?score.label+' out of 100':'unavailable'}. Record ${recordLabel(row)}. ${move.label}. ${powerMovementContext(ranking)}. Power score breakdown.`);
     const rank=el('span','power-bar-rank');rank.textContent='#'+row.rank;
     const identity=el('span','power-bar-identity'),avatar=el('span','power-bar-avatar');avatar.setAttribute('aria-hidden','true');avatar.innerHTML=avatarImg(row.name,32);
     const copy=el('span','power-bar-copy'),name=el('b','power-bar-name');name.textContent=row.name;
     const meta=el('span','power-bar-meta'),record=el('small','power-bar-record');record.textContent=recordLabel(row)+' record';
-    const movement=el('span','power-bar-move power-delta '+move.cls);movement.textContent=move.text;movement.title=move.label+(ranking.scoredWeeks?' '+ranking.movementContext:'');
+    const movement=el('span','power-bar-move power-delta '+move.cls);movement.textContent=powerRankTransition(row,ranking);movement.title=move.label+'. '+powerMovementContext(ranking);
     meta.append(record,movement);copy.append(name,meta);identity.append(avatar,copy);
     const track=el('span','power-bar-track'),fill=el('span','power-bar-fill');track.setAttribute('aria-hidden','true');
     fill.style.width=score.width+'%';fill.style.backgroundColor=powerBarColor(row.name);track.appendChild(fill);
@@ -610,7 +618,7 @@ function renderPowerRankList(ranking,openManagers){
     details.addEventListener('toggle',()=>{if(details.open)openManagers.add(row.name);else openManagers.delete(row.name);});
     item.appendChild(details);list.appendChild(item);
   });
-  const note=el('p','power-bar-note');note.textContent='Power score uses a fixed 0–100 scale, not projected fantasy points. Colors identify managers; arrows compare the previous checkpoint.';
+  const note=el('p','power-bar-note');note.textContent='Power score uses a fixed 0–100 scale, not projected fantasy points. Colors identify managers. Rank changes compare the checkpoints shown above.';
   section.append(list,note);return section;
 }
 
@@ -643,18 +651,6 @@ function renderPowerExplanation(row,ranking){
   const history=el('div','power-rank-history');
   history.textContent='Rank checkpoints: '+ranking.trendLabels.map((label,index)=>`${label} #${ranking.trend[row.name][index]}`).join(' · ');
   panel.appendChild(history);return panel;
-}
-
-function drawPowerTrend(canvas,ranking){
-  describeChart(canvas,ranking.rows.slice(0,6).map(row=>`${row.name}: ${ranking.trendLabels.map((label,index)=>`${label} rank ${ranking.trend[row.name][index]}`).join(', ')}`).join('. '));
-  if(typeof Chart==='undefined'||!canvas||!canvas.getContext)return null;
-  return new Chart(canvas,{type:'line',data:{labels:ranking.trendLabels,datasets:ranking.rows.slice(0,6).map((row,index)=>({
-    label:row.name,data:ranking.trend[row.name],borderColor:powerBarColor(row.name),backgroundColor:powerBarColor(row.name),borderWidth:2,pointRadius:3,tension:.28
-  }))},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'nearest',intersect:false},
-    plugins:{legend:{display:true,labels:{color:'#173B27',boxWidth:12,padding:12,font:{size:10}}},
-      tooltip:{backgroundColor:'#F8F5EB',borderColor:'rgba(23,59,39,.3)',borderWidth:1,titleColor:'#173B27',bodyColor:'#173B27',padding:10}},
-    scales:{x:{grid:{color:'rgba(23,59,39,.1)'},ticks:{color:'#736A50'}},
-      y:{reverse:true,min:1,max:12,grid:{color:'rgba(23,59,39,.1)'},ticks:{stepSize:1,color:'#736A50',callback:value=>'#'+value}}}}});
 }
 
 function renderAllTimePower(app){

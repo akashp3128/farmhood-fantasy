@@ -1,6 +1,7 @@
 /* The live ladder: fixed 0–100 bars, readable values, native disclosures. */
 .power-bar-board{margin-top:24px;--power-label-width:210px}
-.power-bar-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.power-bar-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.power-bar-comparison{font-size:11px;color:var(--muted-2);line-height:1.5;margin:0 0 16px}
 .power-bar-heading .h{margin:0;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .power-bar-hint,.power-bar-note{font-size:12px;line-height:1.55;color:var(--muted-2)}
 .power-bar-axis,.power-bar-summary{display:grid;grid-template-columns:32px minmax(160px,var(--power-label-width)) minmax(0,1fr) 56px 12px;gap:12px;align-items:center;padding-left:12px;padding-right:12px}
@@ -21,9 +22,9 @@
 .power-bar-avatar{display:flex;flex:0 0 32px}
 .power-bar-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
 .power-bar-name{font-family:var(--serif);font-size:15px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.power-bar-meta{display:flex;gap:9px;align-items:center;font-variant-numeric:tabular-nums;min-width:0}
+.power-bar-meta{display:flex;gap:2px 9px;align-items:center;flex-wrap:wrap;font-variant-numeric:tabular-nums;min-width:0}
 .power-bar-record{font-size:10px;line-height:1.4;color:var(--muted-2);white-space:nowrap}
-.power-bar-move{font-size:11px;line-height:1.4;white-space:nowrap}
+.power-bar-move{font-size:10px;line-height:1.4;white-space:nowrap}
 .power-bar-track{height:19px;display:block;position:relative;overflow:hidden;border-radius:3px;background:var(--bg2)}
 .power-bar-track::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(to right,transparent,transparent calc(25% - 1px),rgba(23,59,39,.12) calc(25% - 1px),rgba(23,59,39,.12) 25%);pointer-events:none}
 .power-bar-fill{height:100%;display:block;border-radius:3px}
@@ -39,7 +40,7 @@
  .power-bar-board{--power-label-width:170px}
  .power-bar-axis,.power-bar-summary{gap:9px;padding-left:7px;padding-right:7px}
  .power-bar-hint{flex-basis:100%}
- .power-bar-heading{gap:6px;margin-bottom:18px}
+ .power-bar-heading{gap:6px;margin-bottom:8px}
  .power-details-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media(max-width:560px){
@@ -47,7 +48,7 @@
  .power-bar-axis{padding-bottom:7px}
  .power-bar-axis-manager,.power-bar-axis-score{display:none}
  .power-bar-ticks{grid-column:2/4;font-size:9px}
- .power-bar-summary{grid-template-areas:'rank identity value cue' '. bar bar .';min-height:84px;row-gap:8px;padding-top:10px;padding-bottom:10px}
+ .power-bar-summary{grid-template-areas:'rank identity value cue' '. bar bar .';min-height:96px;row-gap:8px;padding-top:10px;padding-bottom:10px}
  .power-bar-rank{grid-area:rank;align-self:center;font-size:12px}
  .power-bar-identity{grid-area:identity;gap:8px}
  .power-bar-avatar{flex-basis:28px}.power-bar-avatar .av-wrap{width:28px!important;height:28px!important}
