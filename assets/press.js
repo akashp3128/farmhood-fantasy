@@ -7,14 +7,22 @@
 
   const pressState={
     index:null,
+    healthRecord:null,
+    healthMount:null,
+    archiveSelection:false,
+    indexLoaded:false,
+    selectionKey:'',
     activeTab:'preview',
     activeArticle:null,
     articleCache:new Map(),
+    articleVerification:{},
+    verificationBusy:new Set(),
     panel:null,
     tabs:new Map(),
     watchMount:null,
     watch:null,
     watchSnapshot:null,
+    postseasonFinal:null,
     watchPlayers:null,
     watchError:'',
     watchBusy:false,
@@ -140,6 +148,10 @@
       pressState.tabs.set(key,button);tabs.appendChild(button);
     });
     app.appendChild(tabs);
+    const health=make('section','press-publication-health');
+    health.setAttribute('aria-label','Publication status');
+    health.setAttribute('aria-live','polite');
+    app.appendChild(health);pressState.healthMount=health;
     const panel=make('section','press-panel');
     panel.id='press-panel';panel.setAttribute('role','tabpanel');panel.tabIndex=-1;
     app.appendChild(panel);pressState.panel=panel;
@@ -204,12 +216,91 @@
   function articleId(article){return first(article&&article.articleId,article&&article.id,article&&article.slug);}
 
   function matchingMeta(type){
-    const rows=indexArticles().filter(row=>kindOf(row)===type);
-    if(!rows.length)return null;
-    const activeId=articleId(pressState.activeArticle);
-    const current=rows.find(row=>articleId(row)===activeId);
-    if(current)return current;
-    return rows.slice().sort((a,b)=>new Date(b.publishedAt||0)-new Date(a.publishedAt||0))[0];
+    const state=publicationHealth();
+    return state&&state.editions[type]&&state.editions[type].article||null;
+  }
+
+  function publicationHealth(){
+    const model=window.FarmhoodPublicationHealth;
+    if(!model)return null;
+    const base=pressState.watchSnapshot;
+    const settlement=verifiedFinalSettlement(base,pressState.postseasonFinal);
+    const snapshot=settlement?{...base,settlementProof:settlement}:base;
+    const format=snapshot&&window.FarmhoodPostseasonModel&&window.FarmhoodPostseasonModel.format(snapshot);
+    return model.evaluate({snapshot,index:pressState.index,status:pressState.healthRecord,format,verifiedArticles:pressState.articleVerification});
+  }
+
+  function verifiedFinalSettlement(snapshot,candidate){
+    const model=window.FarmhoodPostseasonModel;
+    if(!snapshot||!candidate||!candidate.proof||!model||typeof model.context!=='function')return null;
+    try{
+      const format=model.format(snapshot),marker=snapshot.lastScoredWeek;
+      if(!format.supported||typeof marker!=='number'||!Number.isInteger(marker)||marker<=snapshot.regularSeasonWeeks)return null;
+      const week=Math.min(marker,format.endWeek),verified=model.context(candidate.proof);
+      return verified.eligible&&verified.phase.key==='final'&&verified.settlementProof.weekFinal===true&&verified.week===week&&verified.season===snapshot.season&&String(verified.leagueId)===String(snapshot.leagueId)
+        ?{week,weekFinal:true}:null;
+    }catch(_error){return null;}
+  }
+
+  function statusLabel(value){return ({published:'Published',pending:'Pending',overdue:'Overdue',blocked:'Blocked',skipped:'Not scheduled',data_unavailable:'Checking data'})[value]||'Checking data';}
+
+  function publicationTime(value){
+    try{return new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'}).format(new Date(value));}catch(_error){return '';}
+  }
+
+  function renderPublicationHealth(){
+    if(!pressState.healthMount)return;
+    const state=publicationHealth();pressState.healthMount.replaceChildren();
+    ['preview','waivers','recap'].forEach(key=>{
+      const result=state&&state.editions[key],card=make('div','press-health-card press-health-'+(result&&result.status||'data_unavailable'));
+      card.append(make('strong','',key==='preview'?'Weekend Outlook':key==='waivers'?'Waiver Wire':'Recap'),make('span','press-health-status',statusLabel(result&&result.status)+(result&&result.week?' · Week '+result.week:'')));
+      if(result&&result.dueAt&&['pending','overdue'].includes(result.status))card.appendChild(make('span','press-health-note',(result.status==='overdue'?'Final retry: ':'Scheduled: ')+publicationTime(result.status==='overdue'?result.finalRetryAt:result.dueAt)));
+      if(result&&['blocked','skipped'].includes(result.status))card.appendChild(make('span','press-health-note',result.message));
+      if(result&&result.stale)card.appendChild(make('span','press-health-note','Last verified league week; the current week is unconfirmed'));
+      if(result&&result.deployment==='failed')card.appendChild(make('span','press-health-note','Latest deployment needs attention'));
+      pressState.healthMount.appendChild(card);
+    });
+  }
+
+  function renderExpectedEdition(){
+    const key=pressState.activeTab,state=publicationHealth(),result=state&&state.editions[key];
+    const title=(key==='recap'?'Recap':key==='waivers'?'Waiver Wire':'Weekend Outlook')+' — '+statusLabel(result&&result.status);
+    renderEmptyEdition(title,result?result.message:'Checking the current league week. Older editions remain in the Archive.');
+    const older=indexArticles().filter(row=>kindOf(row)===key).sort((a,b)=>new Date(b.publishedAt||0)-new Date(a.publishedAt||0))[0];
+    if(older){
+      const link=make('button','press-older-link','Read older '+(key==='waivers'?'Waiver Wire':key==='recap'?'Recap':'forecast')+' · Week '+older.week);
+      link.type='button';link.addEventListener('click',()=>{pressState.archiveSelection=true;loadArticle(older);});pressState.panel.appendChild(link);
+    }
+    if(key!=='waivers')appendStandaloneWatch();
+  }
+
+  async function refreshCurrentEdition(){
+    renderPublicationHealth();
+    if(!pressState.indexLoaded||pressState.archiveSelection||!['preview','waivers','recap'].includes(pressState.activeTab))return;
+    const meta=matchingMeta(pressState.activeTab),key=pressState.activeTab+':'+(meta?articleId(meta):'missing');
+    if(key===pressState.selectionKey){if(!meta)renderExpectedEdition();await verifyOtherEditions();return;}
+    pressState.selectionKey=key;
+    if(meta)await loadArticle(meta);else{pressState.articleRequest++;pressState.activeArticle=null;renderExpectedEdition();}
+    await verifyOtherEditions();
+  }
+
+  async function verifyOtherEditions(){
+    const state=publicationHealth();if(!state)return;
+    // Current immutable article files are checked once, not polled. The health
+    // strip never treats an index row or a recovery draft as a verified story.
+    await Promise.all(Object.values(state.editions).map(async result=>{
+      const meta=result.article,id=articleId(meta);
+      if(!meta||result.key===pressState.activeTab||pressState.articleVerification[id]||pressState.verificationBusy.has(id))return;
+      pressState.verificationBusy.add(id);
+      try{
+        const url=safeArticleUrl(meta.path);if(!url)throw new Error('Invalid publication path.');
+        const article=await fetchJSON(url.href);
+        if(!window.FarmhoodPublicationHealth.validateArticle(article,meta))throw new Error('Article identity mismatch.');
+        pressState.articleVerification[id]=article;pressState.articleCache.set(id,article);
+      }catch(_error){pressState.articleVerification[id]='failed';}
+      finally{pressState.verificationBusy.delete(id);}
+    }));
+    renderPublicationHealth();
   }
 
   function featuredMeta(){
@@ -238,13 +329,14 @@
 
   async function loadIndex(){
     try{
-      pressState.index=await fetchJSON('content/articles/index.json');
+      const loaded=await Promise.all([fetchJSON('content/articles/index.json'),fetchJSON('content/press/status.json').catch(()=>null)]);
+      pressState.index=loaded[0];pressState.healthRecord=loaded[1];pressState.indexLoaded=true;
       const featured=featuredMeta();
-      if(!featured){renderEmptyEdition('The first edition is on the press','Published stories will appear here as soon as the newsroom releases them.');return;}
+      if(!featured){await refreshCurrentEdition();return;}
       const featuredKind=kindOf(featured);
       pressState.activeTab=['preview','recap','waivers'].includes(featuredKind)?featuredKind:'preview';
       updateTabState();
-      await loadArticle(featured);
+      await refreshCurrentEdition();
     }catch(error){
       renderEmptyEdition('The newsroom is between editions','The published archive could not be opened. Lineup Watch will keep reporting below.');
       appendStandaloneWatch();
@@ -255,20 +347,22 @@
     const request=++pressState.articleRequest;
     const id=articleId(meta)||clean(meta&&meta.path,'');
     if(id&&pressState.articleCache.has(id)){
-      pressState.activeArticle=pressState.articleCache.get(id);renderCurrent();return;
+      pressState.activeArticle=pressState.articleCache.get(id);renderCurrent();renderPublicationHealth();return;
     }
     const url=safeArticleUrl(meta&&meta.path);
-    if(!url){renderEmptyEdition('Edition unavailable','This story does not have a valid published file.');appendStandaloneWatch();return;}
+    if(!url){if(id)pressState.articleVerification[id]='failed';renderPublicationHealth();renderEmptyEdition('Edition unavailable','This story does not have a valid published file.');appendStandaloneWatch();return;}
     renderLoading('Loading the latest edition…');
     try{
       const article=await fetchJSON(url.href);
       if(request!==pressState.articleRequest)return;
-      if(!article||typeof article!=='object')throw new Error('Invalid article.');
+      if(!article||typeof article!=='object'||!window.FarmhoodPublicationHealth||!window.FarmhoodPublicationHealth.validateArticle(article,meta))throw new Error('Article identity does not match the published index.');
       if(id)pressState.articleCache.set(id,article);
-      pressState.activeArticle=article;renderCurrent();
+      if(id)pressState.articleVerification[id]=article;
+      pressState.activeArticle=article;renderCurrent();renderPublicationHealth();
     }catch(_error){
       if(request!==pressState.articleRequest)return;
-      renderEmptyEdition('That edition is off the press','The story file is temporarily unavailable. Try the archive again in a moment.');
+      if(id)pressState.articleVerification[id]='failed';renderPublicationHealth();
+      renderEmptyEdition('Edition unavailable','The story file could not be verified against the published index. No older story has been substituted.');
       appendStandaloneWatch();
     }
   }
@@ -286,19 +380,11 @@
   }
 
   async function selectTab(key,focusPanel){
-    pressState.activeTab=key;updateTabState();
+    pressState.archiveSelection=false;pressState.selectionKey='';pressState.activeTab=key;updateTabState();
     if(key==='live'){renderLiveDesk();}
     else if(key==='archive'){renderArchive();}
     else{
-      const meta=matchingMeta(key);
-      if(meta)await loadArticle(meta);
-      else{
-        renderEmptyEdition(key==='recap'?'Recap pending':key==='waivers'?'Waiver Wire pending':'Preview pending',key==='recap'
-          ?'The recap desk opens after the week is final. Until then, the original prediction stays frozen in the archive.'
-          :key==='waivers'?'The verified weekly transaction report has not been published yet.'
-          :'A published preview has not landed yet. Lineup Watch is still tracking the live league feed.');
-        if(key!=='waivers')appendStandaloneWatch();
-      }
+      await refreshCurrentEdition();
     }
     if(focusPanel){
       const selected=pressState.tabs.get(key);if(selected)selected.focus({preventScroll:true});
@@ -359,6 +445,8 @@
 
   function renderArticle(article){
     const data=normalizedArticle(article);pressState.watchMount=null;pressState.panel.replaceChildren();
+    if(pressState.archiveSelection){const notice=make('aside','press-archive-notice','Archived edition · '+data.season+' · Week '+data.week+' — this is not a new current-week publication.');notice.setAttribute('role','note');pressState.panel.appendChild(notice);}
+    else if(publicationHealth()&&publicationHealth().stale){const notice=make('aside','press-archive-notice','The league check is stale. This is the last verified Week '+data.week+' edition; the current week is unconfirmed.');notice.setAttribute('role','note');pressState.panel.appendChild(notice);}
     const edition=make('div','press-edition-bar');
     const left=make('span','edition-status',[data.edition,data.season,data.week!==null?'Week '+data.week:''].filter(Boolean).join(' · '));
     const right=make('span','edition-date',[data.status,dateLabel(data.publishedAt,false)].filter(Boolean).join(' · '));
@@ -541,6 +629,8 @@
         side:first(player&&player.side)
       })),
       winner:first(row&&row.winner),predictionCorrect:row&&row.predictionCorrect,
+      bracket:first(row&&row.bracket),roundLabel:first(row&&row.label,row&&row.roundLabel),
+      advancingManager:first(row&&row.advancingManager),officialWinner:first(row&&row.officialWinner),
       headline:first(row&&row.headline,managerA+' and '+managerB+' meet at the line'),
       body:first(row&&row.analysis,row&&row.body,row&&row.summary),
       keyPlayer:joinSentences(row&&row.keyPlayer||row&&row.keyPlayers),
@@ -580,7 +670,9 @@
       const top=make('div','press-matchup-top');
       if(resultsOnly){
         const winner=row.winner||(row.finalA!==null&&row.finalB!==null?(row.finalA===row.finalB?'Tie':row.finalA>row.finalB?row.managerA:row.managerB):'');
-        top.append(make('span','','Matchup '+row.id),make('span','result',winner==='Tie'?'Final result: Tie':winner?'Final winner: '+winner:'Final result unavailable'));
+        const label=row.bracket==='consolation'?(winner==='Tie'?'Score tied':winner?'Higher score: '+winner:'Final score unavailable'):(row.officialWinner?'Final winner: '+row.officialWinner:winner==='Tie'?'Final result: Tie':winner?'Final winner: '+winner:'Final result unavailable');
+        top.append(make('span','',row.roundLabel||'Matchup '+row.id),make('span','result',label));
+        if(row.advancingManager)top.appendChild(make('span','press-advancement','Sleeper advancement: '+row.advancingManager));
       }else if(late){
         const captureState=missingStatus.length?'Kickoff status incomplete':row.startedAtCapture?'Started before outlook':'No Thursday action';
         top.append(make('span','','Matchup '+row.id+' · '+captureState),make('span','pick',forecastComplete?'Friday lean: '+row.forecastWinner:'Live outlook incomplete'));
@@ -939,12 +1031,22 @@
       const baseline=article.lineupSnapshot||(article.source&&article.source.lineupSnapshot)||null;
       const watch=typeof live.lineupWatch==='function'?await live.lineupWatch(snapshot,playerFeed,baseline):fallbackWatch(snapshot,playerFeed);
       if(!watch)throw new Error('Lineup intelligence has not initialized.');
+      // Reuse the existing refresh and bracket cache. A missing playoff recap
+      // needs verified settlement, not a guess based on frozen regular records.
+      let postseasonFinal=null;
+      const format=window.FarmhoodPostseasonModel&&window.FarmhoodPostseasonModel.format(snapshot);
+      if(snapshot.currentWeek>snapshot.regularSeasonWeeks&&format&&format.supported&&typeof snapshot.lastScoredWeek==='number'&&snapshot.lastScoredWeek>snapshot.regularSeasonWeeks&&typeof live.loadPostseason==='function'){
+        try{postseasonFinal=await live.loadPostseason(snapshot,{week:Math.min(snapshot.lastScoredWeek,format.endWeek)});}catch(_error){}
+      }
+      pressState.postseasonFinal=postseasonFinal;
       pressState.watchSnapshot=snapshot;pressState.watchPlayers=playerFeed;pressState.watch=watch;
+      await refreshCurrentEdition();
       if(typeof live.lineupWatch!=='function')pressState.watchError='Starter projections are live; injury-aware bench pivots are still warming up.';
     }catch(_error){
       pressState.watchError=pressState.watch?'The newest check failed; showing the last available lineup snapshot.':'The live league feed could not connect. Published reporting is still available.';
     }finally{
       pressState.watchBusy=false;renderLineupWatch(pressState.activeTab==='live'?'expanded':'compact');
+      renderPublicationHealth();
     }
   }
 
@@ -962,7 +1064,7 @@
       card.append(top,make('h3','',first(meta.title,'Untitled edition')),make('p','',first(meta.dek,meta.deck,'Open this edition from the permanent Farmhood record.')));
       if(isResultsOnly(meta))card.appendChild(make('p','press-archive-disclosure','Final results only · No published Preview or Weekend Outlook forecast · No prediction grade'));
       card.appendChild(make('span','press-archive-open','Read edition →'));
-      card.addEventListener('click',()=>{const kind=kindOf(meta);pressState.activeTab=['preview','recap','waivers'].includes(kind)?kind:'preview';updateTabState();loadArticle(meta);window.scrollTo({top:0,behavior:'smooth'});});
+      card.addEventListener('click',()=>{const kind=kindOf(meta);pressState.archiveSelection=true;pressState.activeTab=['preview','recap','waivers'].includes(kind)?kind:'preview';updateTabState();loadArticle(meta);window.scrollTo({top:0,behavior:'smooth'});});
       grid.appendChild(card);
     });
     pressState.panel.appendChild(grid);

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { postseasonFactsFixture } from '../../tests/helpers/press-postseason.mjs';
 import { applyIncompleteOutlookNotices, incompleteOutlookNotice, validateArticleCopy } from './schema.mjs';
 
 const snapshot = {
@@ -159,4 +160,22 @@ test('top-scorer awards allow tied leaders but reject other recipients in every 
     copy.awards = [{ title: 'Top scorer', recipient, body: 'The highest score of the week.', factIds: ['late:1'] }];
     assert.equal(validateArticleCopy(copy, finalSnapshot, 'recap', { resultsOnly: true }), copy);
   }
+});
+
+test('postseason scoring awards must name a verified leader and explicitly scope covered playoff matchups', async () => {
+  const { snapshot: facts } = await postseasonFactsFixture({ week: 17, phase: 'final' }).buildFacts();
+  const high = facts.matchups.at(-1).managerA;
+  const copy = {
+    title: 'The covered playoff results are verified', dek: 'Official scores on the record.',
+    lead: ['The playoff scores are final.', 'Only covered participants appear.'], pullQuote: 'Verified scoring.',
+    keyStat: { label: 'Covered matchups', value: '4', note: 'Verified final scores.' },
+    matchups: facts.matchups.map((row) => ({ matchupId: row.matchupId, headline: row.label, analysis: 'The final score is on the record.', upsetPath: '', historyNote: '', factIds: row.factIds })),
+    storylines: [], awards: [{ title: 'Highest team score', recipient: high, body: 'The highest score among the covered playoff matchups.', factIds: facts.matchups[0].factIds }]
+  };
+  assert.equal(validateArticleCopy(copy, facts, 'recap', { resultsOnly: true }), copy);
+  copy.awards[0].body = 'The league scoring leader.';
+  assert.throws(() => validateArticleCopy(copy, facts, 'recap', { resultsOnly: true }), /scoped to the covered playoff matchups/);
+  copy.awards[0].body = 'The highest score among the covered playoff matchups.';
+  copy.awards[0].recipient = facts.matchups[0].managerB;
+  assert.throws(() => validateArticleCopy(copy, facts, 'recap', { resultsOnly: true }), /verified leader/);
 });

@@ -54,7 +54,33 @@ class Element {
 }
 
 const script = fs.readFileSync(path.join(__dirname, 'press.js'), 'utf8');
+const healthModel = require('./publication-health.js');
+const playoffModel = require('./postseason-model.js');
 const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+test('missing playoff recap becomes overdue only with independently verified final settlement',async()=>{
+  const data=structuredClone(require('../tests/fixtures/postseason-2025.json'));
+  const now='2026-12-23T18:00:00Z';
+  const snapshot={...data.snapshot,leagueId:'1377086848295260160',season:2026,status:'in_season',currentWeek:16,lastScoredWeek:15,startDate:'2026-09-10',fetchedAt:now,matchups:data.weeks[16]};
+  snapshot.playoffSettings={...snapshot.playoffSettings,leg:16,last_scored_leg:15};
+  const input={snapshot,week:15,rows:data.weeks[15],winners:data.winners,losers:data.losers,source:{fresh:true,fetchedAt:new Date(now).getTime()}};
+  const verified=playoffModel.context(input);assert.equal(verified.phase.key,'final');
+  const old=article({articleId:'recap-14',week:14});
+  const view=await browser([old],{snapshot,now,postseason:verified,postseasonModel:playoffModel});
+  await view.tab('recap');
+  const card=view.app.querySelectorAll('.press-health-card').find(item=>item.querySelector('strong').textContent==='Recap');
+  assert.match(card.textContent,/Overdue · Week 15/);
+  assert.match(view.panel.textContent,/has not been published/);
+  assert.ok(view.requested.includes('postseason:15'));
+  assert.equal(snapshot.settlementProof,undefined,'the shared cached snapshot must not be mutated');
+
+  const unproved=structuredClone(input);unproved.winners[0].w=null;unproved.winners[0].l=null;
+  const checking=await browser([old],{snapshot,now,postseason:playoffModel.context(unproved),postseasonModel:playoffModel});
+  await checking.tab('recap');
+  const pending=checking.app.querySelectorAll('.press-health-card').find(item=>item.querySelector('strong').textContent==='Recap');
+  assert.match(pending.textContent,/Checking data · Week 15/);
+  assert.doesNotMatch(pending.textContent,/Overdue/);
+});
 
 function article(overrides = {}) {
   return {
@@ -76,13 +102,13 @@ function article(overrides = {}) {
 function metadata(row, overrides = {}) {
   return {
     articleId: row.articleId, path: `content/articles/${row.articleId}.json`, type: row.type,
-    edition: row.edition, title: row.title, week: row.week, publishedAt: row.publishedAt,
+    edition: row.edition, title: row.title, season:row.season, week: row.week, status:row.status, publishedAt: row.publishedAt,
     ...(row.forecastContext ? { forecastContext: row.forecastContext } : {}),
     ...overrides
   };
 }
 
-async function browser(articles, { featured = articles[0].articleId, rows = articles.map((row) => metadata(row)) } = {}) {
+async function browser(articles, { featured = articles[0].articleId, rows = articles.map((row) => metadata(row)), snapshot: suppliedSnapshot, statusRecord=null, missingArticles=[], servedArticles=articles, now='2026-09-29T17:00:00Z', unavailableSource=false,format=null,postseason=null,postseasonModel=null } = {}) {
   const document = {
     activeElement: null,
     hidden: false,
@@ -92,14 +118,22 @@ async function browser(articles, { featured = articles[0].articleId, rows = arti
   };
   document.app = new Element('main', document);
   const requested = [];
+  const featuredRow=articles.find(row=>row.articleId===featured)||articles[0];
+  const resultsOnly=String(featuredRow.forecastContext&&featuredRow.forecastContext.mode||'').toLowerCase().replace(/[-\s]+/g,'_')==='results_only';
+  const inferredWeek=featuredRow.type==='week_recap'||resultsOnly?featuredRow.week+1:featuredRow.week;
+  const snapshot=suppliedSnapshot||{leagueId:'1377086848295260160',season:2026,currentWeek:inferredWeek,regularSeasonWeeks:14,startDate:'2026-09-10',fetchedAt:now,stale:false,rosters:Array.from({length:12},()=>({wins:inferredWeek-1,losses:0,ties:0})),matchups:[]};
   const window = {
     location: { href: 'https://farmhood.example/press.html' },
+    FarmhoodPublicationHealth:{...healthModel,evaluate:options=>healthModel.evaluate({...options,now})},
+    FarmhoodPostseasonModel:postseasonModel||{format(){return format;}},
+    FarmhoodLive:{async load(){if(unavailableSource)throw new Error('offline');return snapshot;},async loadPlayers(){return {};},async loadPostseason(_snapshot,options){requested.push('postseason:'+options.week);return postseason;},lineupWatch(){return {teams:[],matchups:[],phase:{label:'Scheduled'},updatedAt:now};}},
     async fetch(input) {
       const url = new URL(input, this.location.href);
       requested.push(url.pathname);
       const payload = url.pathname.endsWith('/index.json')
         ? { featuredArticleId: featured, articles: rows }
-        : articles.find((row) => url.pathname.endsWith(`/${row.articleId}.json`));
+        : url.pathname.endsWith('/status.json')?statusRecord
+        : servedArticles.find((row) => !missingArticles.includes(row.articleId)&&url.pathname.endsWith(`/${row.articleId}.json`));
       return { ok: Boolean(payload), status: payload ? 200 : 404, async json() { return structuredClone(payload); } };
     },
     setInterval() { return 1; }, clearInterval() {}, addEventListener() {}, scrollTo() {}
@@ -114,6 +148,69 @@ async function browser(articles, { featured = articles[0].articleId, rows = arti
     async open(card) { await card.click(); await settle(); }
   };
 }
+
+function liveSnapshot(week,completed,now,overrides={}){
+  return {leagueId:'1377086848295260160',season:2026,currentWeek:week,regularSeasonWeeks:14,startDate:'2026-09-10',fetchedAt:now,stale:false,rosters:Array.from({length:12},()=>({wins:completed,losses:0,ties:0})),matchups:[],...overrides};
+}
+
+test('an older featured article is never silently substituted for the expected week',async()=>{
+  const old=article(),now='2026-10-09T17:00:00Z',view=await browser([old],{now,snapshot:liveSnapshot(5,4,now)});
+  assert.equal(view.panel.querySelector('.press-headline'),null);
+  assert.match(view.panel.textContent,/Recap — Overdue/);
+  const link=view.panel.querySelector('.press-older-link');assert.match(link.textContent,/Week 3/);
+  await view.open(link);assert.match(view.panel.querySelector('.press-archive-notice').textContent,/Archived edition.*Week 3/);
+  await view.tab('recap');assert.equal(view.panel.querySelector('.press-headline'),null);assert.match(view.panel.textContent,/Week 4/);
+});
+
+test('cold source reports checking data and does not label an old feature current',async()=>{
+  const view=await browser([article()],{unavailableSource:true});
+  assert.equal(view.panel.querySelector('.press-headline'),null);assert.match(view.panel.textContent,/Checking data/);
+  assert.equal(view.requested.filter(path=>path.endsWith('/status.json')).length,1);
+  assert.ok(!view.requested.some(path=>path.includes('api.sleeper')));
+});
+
+test('scheduled deadlines are visibly Central even for a differently zoned browser',async()=>{
+  const row=article(),now='2026-10-09T12:00:00Z',view=await browser([row],{now,snapshot:liveSnapshot(5,4,now)});
+  assert.match(view.app.querySelectorAll('.press-health-card')[0].textContent,/Scheduled: Oct 9, 9:07 AM CDT/);
+});
+
+for(const missing of [false,true])test(`current article ${missing?'404':'wrong identity'} never earns Published or falls back to old story`,async()=>{
+  const row=article(),view=await browser([row],{missingArticles:missing?[row.articleId]:[],servedArticles:missing?[row]:[{...row,week:2}]});
+  assert.match(view.panel.textContent,/Edition unavailable/);assert.match(view.panel.textContent,/No older story/);
+  assert.equal(view.panel.querySelector('.press-headline'),null);
+  const recap=view.app.querySelectorAll('.press-health-card').find(card=>card.querySelector('strong').textContent==='Recap');
+  assert.match(recap.textContent,/Blocked/);assert.doesNotMatch(recap.textContent,/Published/);
+});
+
+test('health report is scoped to exact expected week and archive reads are explicitly labelled',async()=>{
+  const old=article(),current=article({articleId:'recap-4',week:4}),now='2026-10-09T17:00:00Z';
+  const view=await browser([old,current],{featured:old.articleId,now,snapshot:liveSnapshot(5,4,now),statusRecord:{schemaVersion:1,latestAttempts:[{edition:'recap',season:2026,week:3,outcome:'blocked'}]}});
+  assert.equal(view.panel.querySelector('.press-headline').textContent,current.title);
+  assert.match(view.app.querySelectorAll('.press-health-card')[2].textContent,/Published · Week 4/);
+  await view.tab('archive');await view.open(view.panel.querySelectorAll('.press-archive-card')[0]);
+  assert.ok(view.panel.querySelector('.press-archive-notice'));
+  await view.tab('recap');assert.equal(view.panel.querySelector('.press-archive-notice'),null);
+});
+
+test('current zero-move Waiver Wire renders as published rather than skipped',async()=>{
+  const row=article({articleId:'waiver-4',type:'week_waiver_recap',week:4,edition:'Waiver Wire',source:{},forecastContext:undefined,transactions:[],transactionSummary:{completedTransactions:0}});
+  const view=await browser([row]);assert.match(view.app.querySelectorAll('.press-health-card')[1].textContent,/Published · Week 4/);
+  assert.match(view.panel.textContent,/no completed waiver or free-agent transactions/i);
+});
+
+test('postseason consolation separates higher scorer from reported lower-score advancement',async()=>{
+  const row=article({articleId:'recap-15',week:15}),now='2026-12-22T18:00:00Z';
+  Object.assign(row.matchups[0],{bracket:'consolation',label:'Consolation First Round',advancingManager:'Bravo',winner:'Alpha',officialWinner:null});
+  const view=await browser([row],{now,snapshot:liveSnapshot(16,14,now,{lastScoredWeek:15}),format:{supported:true,endWeek:17}});
+  const card=view.panel.querySelector('.press-matchup');assert.match(card.textContent,/Higher score: Alpha/);assert.match(card.textContent,/Sleeper advancement: Bravo/);assert.doesNotMatch(card.textContent,/Final winner: Bravo/);
+});
+
+test('postseason tied winners match keeps official advancement distinct from tied score',async()=>{
+  const row=article({articleId:'recap-15',week:15}),now='2026-12-22T18:00:00Z';
+  Object.assign(row.matchups[0],{bracket:'winners',label:'First Round',finalScoreA:100,finalScoreB:100,winner:'Tie',officialWinner:'Bravo',advancingManager:'Bravo'});
+  const view=await browser([row],{now,snapshot:liveSnapshot(16,14,now,{lastScoredWeek:15}),format:{supported:true,endWeek:17}});
+  assert.match(view.panel.querySelector('.press-matchup').textContent,/Final winner: Bravo/);assert.match(view.panel.textContent,/Sleeper advancement: Bravo/);
+});
 
 function assertResultsOnly(view) {
   assert.match(view.panel.querySelector('.edition-status').textContent, /^Results-only Recap/);

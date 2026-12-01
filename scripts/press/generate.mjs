@@ -5,7 +5,7 @@ import { PRESS_CONFIG, PRESS_SCHEMA_VERSION, PROMPT_VERSION } from './config.mjs
 import { buildWeeklyFacts } from './facts.mjs';
 import { gradePredictions } from './grading.mjs';
 import { normalizeArticleCopy } from './copy-normalization.mjs';
-import { assertPredictionLineage, hasPublishedForecastLedger, isLateForecastLedger } from './lineage.mjs';
+import { assertPostseasonSnapshot, assertPredictionLineage, hasPublishedForecastLedger, isLateForecastLedger, matchupWinner } from './lineage.mjs';
 import { applyIncompleteOutlookNotices, articleCopySchema, validateArticleCopy } from './schema.mjs';
 import {
   assert,
@@ -54,6 +54,14 @@ function promptStarters(team, type, { resultsOnly = false } = {}) {
   return team.starters.filter((player) => priorityIds.has(player.id));
 }
 
+function playoffMatchupContext(row) {
+  return Object.fromEntries(['rosterIdA', 'rosterIdB', 'bracket', 'bracketMatchId', 'round', 'placement', 'label', 'settled', 'winnerRosterId', 'advancingRosterId', 'advancingManager', 'officialWinner'].map((field) => [field, row[field]]));
+}
+
+export function postseasonArticleContext(context) {
+  return Object.fromEntries(['round', 'roundLabel', 'activeRosterIds', 'byes', 'idleRosterIds'].map((field) => [field, context[field]]));
+}
+
 export function compactSnapshot(snapshot, type, { resultsOnly = false } = {}) {
   const selectedByRoster = new Map(snapshot.teams.map((team) => [team.rosterId, promptStarters(team, type, { resultsOnly })]));
   return {
@@ -61,11 +69,13 @@ export function compactSnapshot(snapshot, type, { resultsOnly = false } = {}) {
     season: snapshot.season,
     week: snapshot.week,
     phase: snapshot.phase,
+    ...(snapshot.postseason ? { postseason: postseasonArticleContext(snapshot.postseason) } : {}),
     factsAsOf: snapshot.factsAsOf,
     validation: snapshot.validation,
     ...(!resultsOnly ? { powerBoard: type === 'late-preview' ? snapshot.powerBoard.slice(0, 5) : snapshot.powerBoard } : {}),
     ...(snapshot.forecastContext && !resultsOnly ? { forecastContext: snapshot.forecastContext } : {}),
     matchups: snapshot.matchups.map((matchup) => type === 'late-preview' ? {
+      ...(snapshot.postseason ? playoffMatchupContext(matchup) : {}),
       matchupId: matchup.matchupId,
       status: matchup.status,
       managerA: matchup.managerA,
@@ -86,6 +96,7 @@ export function compactSnapshot(snapshot, type, { resultsOnly = false } = {}) {
       receiptEligible: false,
       factIds: matchup.factIds
     } : resultsOnly ? {
+      ...(snapshot.postseason ? playoffMatchupContext(matchup) : {}),
       matchupId: matchup.matchupId,
       status: matchup.status,
       managerA: matchup.managerA,
@@ -94,6 +105,7 @@ export function compactSnapshot(snapshot, type, { resultsOnly = false } = {}) {
       currentScoreB: matchup.currentScoreB,
       factIds: matchup.factIds
     } : {
+      ...(snapshot.postseason ? playoffMatchupContext(matchup) : {}),
       matchupId: matchup.matchupId,
       status: matchup.status,
       managerA: matchup.managerA,
@@ -299,7 +311,9 @@ Use only facts supplied in the input. The application has already calculated eve
 
 Voice: sportswriter credibility with ${tone} group-chat energy. Be specific, concise and funny because the verified football facts are funny. Roast fantasy choices and results only. Never joke about an injury, health, family, work, appearance, protected traits or private life. Describe injury status as "listed" and preserve its as-of uncertainty. Avoid generic sports clichés, repeated punchlines and raw HTML.
 
-${timingRules} Do not call a matchup final unless the supplied phase is final. If forecastStatus is incomplete, explicitly describe the supplied missing game-status or projection data; do not infer a winner, probability, estimated final, unstarted game, or safe bench swap for the affected players.`;
+${timingRules} Do not call a matchup final unless the supplied phase is final. If forecastStatus is incomplete, explicitly describe the supplied missing game-status or projection data; do not infer a winner, probability, estimated final, unstarted game, or safe bench swap for the affected players.
+
+If postseason context is supplied, cover only the verified weekly pairs. Preserve each bracket, round and placement label. Byes and idle teams have no opponent or predicted result. Reported bracket advancement comes only from advancingManager, never inferred seed rules or a tied score. In the consolation bracket, the reported advancing side may have the LOWER score and must not be called the score winner. Predictions and forecasts estimate the higher-score matchup result, not consolation advancement. For consolation, distinguish the numeric score result from reported advancement; a tied score remains a scoring tie. Only the winners bracket supplies officialWinner, including official tie advancement. Scope scoring awards to the covered playoff matchups, never the whole league. Do not claim a champion or placement winner unless the corresponding supplied final pairing and official winner verify it.`;
 }
 
 async function requestArticleCopy({ snapshot, prediction, leagueCanon, canon, editorial, storylines, corrections, previous, type, tone, model, apiKey, onAttempt, resultsOnly = false, recoveryPath, recoveryMetadata }) {
@@ -454,6 +468,7 @@ async function requestArticleCopy({ snapshot, prediction, leagueCanon, canon, ed
 }
 
 export function mergeArticle({ copy, snapshot, prediction, type, tone, model, responseId, usage, resultsOnly = false }) {
+  if (snapshot.week > PRESS_CONFIG.regularSeasonWeeks) assertPostseasonSnapshot(snapshot, { requireFinal: type === 'recap', label: 'Article source' });
   if (resultsOnly) assertPredictionLineage({ articleType: type === 'recap' ? 'week_recap' : type, publishedSnapshot: snapshot, ledger: prediction, resultsOnly: true });
   const matchupById = new Map(snapshot.matchups.map((matchup) => [matchup.matchupId, matchup]));
   const predictionById = new Map((prediction?.predictions || []).map((item) => [Number(item.matchupId), item]));
@@ -469,7 +484,7 @@ export function mergeArticle({ copy, snapshot, prediction, type, tone, model, re
       .sort((left, right) => type === 'recap'
         ? Number(right.points || 0) - Number(left.points || 0) || Number(right.projection || 0) - Number(left.projection || 0)
         : Number(right.projection || 0) - Number(left.projection || 0))[0];
-    const winner = type === 'recap' ? (facts.currentScoreA === facts.currentScoreB ? 'Tie' : facts.currentScoreA > facts.currentScoreB ? facts.managerA : facts.managerB) : null;
+    const winner = type === 'recap' ? matchupWinner(facts) : null;
     const normalPrediction = !lateForecast && !resultsOnly ? {
       projectedScoreA: locked.projectedScoreA,
       projectedScoreB: locked.projectedScoreB,
@@ -497,6 +512,7 @@ export function mergeArticle({ copy, snapshot, prediction, type, tone, model, re
       matchupId: facts.matchupId,
       managerA: facts.managerA,
       managerB: facts.managerB,
+      ...(snapshot.postseason ? playoffMatchupContext(facts) : {}),
       ...normalPrediction,
       ...lateOutlook,
       ...(resultsOnly ? { receiptEligible: false } : {}),
@@ -525,6 +541,7 @@ export function mergeArticle({ copy, snapshot, prediction, type, tone, model, re
     type: articleType,
     season: snapshot.season,
     week: snapshot.week,
+    ...(snapshot.postseason ? { postseason: postseasonArticleContext(snapshot.postseason) } : {}),
     status: 'published',
     edition,
     title: copy.title,
@@ -700,6 +717,7 @@ export async function generatePress({ options = parseCli(process.argv.slice(2)),
     ...(!resultsOnly ? (managerCanon?.managers || []).flatMap((manager) => (manager.approvedLore || []).flatMap((item) => item.factIds || [])) : []),
     ...(!resultsOnly ? (storylines?.storylines || []).flatMap((item) => [...(item.supportingFactIds || []), ...(item.counterFactIds || [])]) : [])
   ]);
+  if (week > PRESS_CONFIG.regularSeasonWeeks) assertPostseasonSnapshot(snapshot, { requireFinal: type === 'recap', label: `Week ${week} ${type}` });
   const snapshotName = type === 'recap'
     ? 'final.json'
     : type === 'late-preview'
@@ -749,8 +767,8 @@ export async function generatePress({ options = parseCli(process.argv.slice(2)),
   assert(leagueCanon && managerCanon && editorial && corrections, 'League canon, editorial policy and corrections are required.');
   const sourcePrediction = resultsOnly ? null : preservePrediction ? existingPrediction : prediction;
   assert(resultsOnly || sourcePrediction, 'A locked original prediction or immutable late-outlook ledger is required before generating a recap.');
-  if (type === 'recap') assertPredictionLineage({
-    articleType: 'week_recap',
+  if (type === 'recap' || snapshot.postseason) assertPredictionLineage({
+    articleType: type === 'recap' ? 'week_recap' : type === 'late-preview' ? 'week_late_preview' : 'week_preview',
     publishedSnapshot: snapshot,
     originalSnapshot,
     lateSnapshot: liveSnapshot,
@@ -815,6 +833,7 @@ export async function generatePress({ options = parseCli(process.argv.slice(2)),
     dek: article.dek,
     publishedAt: article.publishedAt,
     dataAsOf: article.dataAsOf,
+    ...(article.postseason ? { postseason: article.postseason } : {}),
     ...(article.forecastContext ? { forecastContext: article.forecastContext } : {}),
     storylines: article.storylines.map((item) => item.title),
     tags: article.tags

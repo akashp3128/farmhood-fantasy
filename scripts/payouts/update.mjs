@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { appendFile } from 'node:fs/promises';
+import postseason from '../../assets/postseason-model.js';
 import {
   assert,
   digest,
@@ -17,6 +18,7 @@ import {
   finalizedWeek,
   managerTotals,
   pendingWeek,
+  postseasonFinalCandidate,
   preserveRevision,
   scoreUnits,
   validateConfig
@@ -142,10 +144,9 @@ async function main() {
       return;
     }
   }
-  const [league, rosters, bracket] = await Promise.all([
+  const [league, rosters] = await Promise.all([
     fetchJson(`${API}/league/${config.leagueId}`, { attempts: 3, label: 'Sleeper league' }),
-    fetchJson(`${API}/league/${config.leagueId}/rosters`, { attempts: 3, label: 'Sleeper rosters' }),
-    fetchJson(`${API}/league/${config.leagueId}/winners_bracket`, { attempts: 3, label: 'Sleeper playoff bracket' })
+    fetchJson(`${API}/league/${config.leagueId}/rosters`, { attempts: 3, label: 'Sleeper rosters' })
   ]);
   assert(String(league?.league_id) === config.leagueId && Number(league?.season) === config.season, 'Sleeper returned the wrong payout league or season.');
   assert(Number(league?.total_rosters) === config.managers.length, 'Sleeper league size does not match the payout rules.');
@@ -171,7 +172,18 @@ async function main() {
     const calculated = attachTeamScores(finalizedWeek(config, week, rows, sourceDigest), rows);
     weekly.push(preserveRevision(calculated, previousByWeek.get(week), now.toISOString()));
   }
-  const season = buildSeasonPrizes(config, weekly, bracket);
+  const finalSnapshot = postseasonFinalCandidate(config, league, rosters);
+  let finalContext = null;
+  if (finalSnapshot) {
+    const week = postseason.format(finalSnapshot).endWeek;
+    const [winners, losers, rows] = await Promise.all([
+      fetchJson(`${API}/league/${config.leagueId}/winners_bracket`, {attempts:3,label:'Sleeper championship bracket'}),
+      fetchJson(`${API}/league/${config.leagueId}/losers_bracket`, {attempts:3,label:'Sleeper consolation bracket'}),
+      fetchJson(`${API}/league/${config.leagueId}/matchups/${week}`, {attempts:3,label:`Sleeper final Week ${week} matchups`})
+    ]);
+    finalContext = postseason.context({snapshot:finalSnapshot,week,rows,winners,losers,source:{fresh:true,fetchedAt:Date.now()}});
+  }
+  const season = buildSeasonPrizes(config, weekly, finalContext);
   const totals = managerTotals(config, weekly, season), awardedCents = totals.reduce((sum, row) => sum + row.totalCents, 0);
   const auditFlags = auditSeasonPoints(weekly, identities, completedThrough);
   const base = {

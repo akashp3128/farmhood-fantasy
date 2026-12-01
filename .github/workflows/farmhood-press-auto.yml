@@ -25,6 +25,23 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      edition: ${{ steps.intent.outputs.edition }}
+      week: ${{ steps.plan.outputs.week }}
+      plan_outcome: ${{ steps.plan.outcome }}
+      plan_published: ${{ steps.plan.outputs.published }}
+      plan_health: ${{ steps.plan.outputs.health_outcome }}
+      should_run: ${{ steps.plan.outputs.should_run }}
+      review_blocked: ${{ steps.review_guard.outputs.blocked }}
+      publication_sha: ${{ steps.publish.outputs.sha }}
+      request_started: ${{ steps.generate_ai.outputs.request_started }}
+      paid_response: ${{ steps.generate_ai.outputs.paid_request }}
+      pages_outcome: ${{ steps.pages.outcome }}
+      generation_outcome: ${{ steps.intent.outputs.edition == 'waiver' && steps.generate_waiver.outcome || steps.generate_ai.outcome }}
+      publication_outcome: ${{ steps.publish.outcome }}
+      validation_outcome: ${{ steps.validate.outcome }}
+      requirement_outcome: ${{ steps.require_publication.outcome }}
+      reservation_outcome: ${{ steps.ai_reservation.outcome }}
     permissions:
       contents: write
       pages: write
@@ -127,6 +144,7 @@ jobs:
         run: node scripts/press/generate.mjs --type "$EDITION" --season 2026 --week "$WEEK" --tone "$TONE"
 
       - name: Validate the complete publication
+        id: validate
         if: steps.generate_waiver.outputs.changed == 'true' || steps.generate_ai.outputs.changed == 'true'
         run: |
           node scripts/press/validate.mjs
@@ -134,6 +152,7 @@ jobs:
           git diff --check
 
       - name: Require the planned edition to produce a publication
+        id: require_publication
         if: steps.plan.outputs.should_run == 'true' && steps.review_guard.outputs.blocked != 'true' && steps.generate_ai.outputs.changed != 'true' && steps.generate_waiver.outputs.changed != 'true'
         env:
           GENERATION_MESSAGE: ${{ steps.generate_ai.outputs.message || steps.generate_waiver.outputs.message }}
@@ -168,6 +187,7 @@ jobs:
           echo "- Commit: $(git rev-parse --short HEAD)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Ensure the automatic edition is live on GitHub Pages
+        id: pages
         if: steps.publish.outputs.sha != '' || steps.plan.outputs.published == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -254,4 +274,89 @@ jobs:
             content/snapshots/
             content/usage/ledger.json
           include-hidden-files: true
+          retention-days: 30
+
+  report:
+    name: Record publication health and alert after final retry
+    needs: publish
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      pages: write
+      issues: write
+    steps:
+      # This is intentionally a separate checkout, never the failed generator's
+      # reservation tree. Only content/press/status.json may enter its commit.
+      - name: Check out fresh production content for the health report
+        uses: actions/checkout@v5
+        with:
+          ref: refs/heads/main
+          fetch-depth: 0
+
+      - name: Use Node.js for health reporting
+        uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+
+      - name: Record the safe publication outcome
+        id: health
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRESS_SCHEDULE: ${{ github.event.schedule }}
+          PRESS_EDITION: ${{ needs.publish.outputs.edition }}
+          PRESS_WEEK: ${{ needs.publish.outputs.week }}
+          PRESS_PLAN_OUTCOME: ${{ needs.publish.outputs.plan_outcome }}
+          PRESS_PLAN_PUBLISHED: ${{ needs.publish.outputs.plan_published }}
+          PRESS_PLAN_HEALTH: ${{ needs.publish.outputs.plan_health }}
+          PRESS_SHOULD_RUN: ${{ needs.publish.outputs.should_run }}
+          PRESS_REVIEW_BLOCKED: ${{ needs.publish.outputs.review_blocked }}
+          PRESS_PUBLICATION_SHA: ${{ needs.publish.outputs.publication_sha }}
+          PRESS_REQUEST_STARTED: ${{ needs.publish.outputs.request_started }}
+          PRESS_PAID_RESPONSE: ${{ needs.publish.outputs.paid_response }}
+          PRESS_PAGES_OUTCOME: ${{ needs.publish.outputs.pages_outcome }}
+          PRESS_GENERATION_OUTCOME: ${{ needs.publish.outputs.generation_outcome }}
+          PRESS_PUBLICATION_OUTCOME: ${{ needs.publish.outputs.publication_outcome }}
+          PRESS_VALIDATION_OUTCOME: ${{ needs.publish.outputs.validation_outcome }}
+          PRESS_REQUIREMENT_OUTCOME: ${{ needs.publish.outputs.requirement_outcome }}
+          PRESS_RESERVATION_OUTCOME: ${{ needs.publish.outputs.reservation_outcome }}
+        run: |
+          git config user.name "farmhood-press[bot]"
+          git config user.email "farmhood-press[bot]@users.noreply.github.com"
+          node scripts/press/status.mjs --publish
+
+      - name: Publish the health-only update on GitHub Pages
+        if: always() && steps.health.outputs.sha != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUIRED_SHA: ${{ steps.health.outputs.sha }}
+        run: |
+          gh api --method POST "repos/${GITHUB_REPOSITORY}/pages/builds" >/dev/null
+          for attempt in {1..30}; do
+            latest=$(gh api "repos/${GITHUB_REPOSITORY}/pages/builds/latest")
+            latest_sha=$(jq -r '.commit // ""' <<< "$latest")
+            latest_status=$(jq -r '.status // "missing"' <<< "$latest")
+            git fetch --quiet origin main
+            if git cat-file -e "${latest_sha}^{commit}" 2>/dev/null && git merge-base --is-ancestor "$REQUIRED_SHA" "$latest_sha" && [ "$latest_status" = "built" ]; then
+              echo "The publication health update is live." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            if [ "$latest_sha" = "$REQUIRED_SHA" ] && [ "$latest_status" = "errored" ]; then
+              echo "The publication health Pages build failed." >&2
+              exit 1
+            fi
+            sleep 4
+          done
+          echo "Timed out waiting for the publication health update." >&2
+          exit 1
+
+      - name: Preserve the small safe publication diagnostic
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: farmhood-press-health-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .github/press-diagnostics/outcome.json
+          include-hidden-files: true
+          if-no-files-found: warn
           retention-days: 30

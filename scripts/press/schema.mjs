@@ -1,5 +1,6 @@
 import { assert, safeText, unique } from './utils.mjs';
 import { gradePredictions } from './grading.mjs';
+import { matchupWinner } from './lineage.mjs';
 
 const stringField = (maxLength) => ({ type: 'string', maxLength });
 
@@ -59,7 +60,7 @@ function receiptRows(snapshot, prediction) {
   return snapshot.matchups.map((matchup) => {
     const pick = predictions.get(Number(matchup.matchupId));
     if (!pick?.predictedWinner) return null;
-    const winner = matchup.currentScoreA === matchup.currentScoreB ? 'Tie' : matchup.currentScoreA > matchup.currentScoreB ? matchup.managerA : matchup.managerB;
+    const winner = matchupWinner(matchup);
     return {
       winner,
       predictedWinner: pick.predictedWinner,
@@ -107,6 +108,7 @@ function assertRecapAwards(copy, snapshot) {
   (copy.awards || []).forEach((award) => {
     const claim = `${award.title || ''} ${award.body || ''}`;
     if (/\b(?:weekly|week\s+\d+|week[’']s|league[’']s)\s+(?:high|high scorer|scoring leader)|\bhighest\s+(?:team\s+)?score\b|\btop\s+(?:scorer|scoring team)\b|\bled the (?:week|league) in scoring\b|\boutscored the (?:entire )?league\b/i.test(claim)) {
+      if (snapshot.postseason) assert(/\b(?:covered|active|verified)\s+playoff\s+matchups\b/i.test(claim) && !/\bleague\b/i.test(claim), 'Postseason scoring awards must be scoped to the covered playoff matchups, not the league.');
       assert(highManagers.has(award.recipient), `Generated weekly-high award names ${award.recipient}, but the verified leader is ${[...highManagers].join(' or ')}.`);
     }
   });

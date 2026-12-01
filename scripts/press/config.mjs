@@ -1,5 +1,5 @@
 export const PRESS_SCHEMA_VERSION = 1;
-export const PROMPT_VERSION = 'farmhood-press-v3-late-outlook';
+export const PROMPT_VERSION = 'farmhood-press-v4-postseason';
 export const PREDICTION_MODEL = 'farmhood-deterministic-v1';
 export const LATE_OUTLOOK_MODEL = 'farmhood-live-outlook-v1';
 
