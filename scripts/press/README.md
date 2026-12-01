@@ -58,6 +58,17 @@ The recovery edition is deliberately different from a normal Preview:
 
 Do not create a synthetic `pre.json` after kickoff. The separate `live.json` snapshot is the audit trail proving when the outlook was captured and which scores were already known.
 
+## Verified postseason editions
+
+The approved format is six championship-bracket teams with one-week rounds: first round in Week 15, semifinals in Week 16, and championship/third place in Week 17. Preview, Weekend Outlook and Recap editions may cover these weeks. Automatic Waiver Wire reports remain limited to the 14-week regular season.
+
+- Both official Sleeper brackets and the exact weekly opponent rows must agree before generation. A populated bracket during the regular season is preliminary, not an official playoff field. Unsupported settings, unresolved opponents, stale sources and missing scores stop before any AI request. Forecast editions additionally require a fresh successful player feed; a cached projection fallback cannot authorize a paid postseason forecast. Settled final recaps do not require usable projections.
+- Capsules, prediction ledgers, lineup baselines and coverage gates contain only actual paired participants, including verified consolation and placement games. Byes and idle teams are disclosed separately and never receive invented opponents. The 80% projection/game-status safeguards are unchanged and apply to active participants only.
+- A playoff Recap requires the official final-scoring marker and settled results for every covered bracket pairing. Roster wins/losses stop at the regular season and are never used to settle playoff weeks. A marker/bracket disagreement is unverified, not a live week or a reason to publish an older recap.
+- Final winners-bracket results use official advancement, including an official tied-score result. The reported consolation bracket may advance the lower-scoring side, as observed in Farmhood's historical fixture. Capsules retain numeric scoring results separately from `advancingManager`; advancement must never be described as a higher-score win or inferred from an undocumented settings enum.
+- Every snapshot freezes its source proof. The publication validator independently reconstructs the bracket/pairing/settlement context and checks exact article, lineup and prediction membership. Reused final snapshots must pass the same proof gate before token counting or generation. Existing regular-season archives keep their original validation contract.
+- Scoring awards are explicitly scoped to the **covered playoff matchups**, not the entire league. Prediction lineage, immutable original/late forecasts, results-only restrictions, per-article costs and paid-attempt recovery protections remain unchanged.
+
 ## Weekly Waiver Wire
 
 The waiver recap is a deterministic, zero-token Press edition generated from Sleeper's weekly transaction endpoint:
@@ -101,3 +112,17 @@ Scheduled Recaps and Weekend Outlooks use at most one AI request each. The Waive
 For GitHub, add `OPENAI_API_KEY` as a repository Actions secret and use the **Farmhood Press draft** workflow. The workflow opens a draft pull request; it does not publish directly. Review and merge that pull request to publish through the existing GitHub Pages deployment. The repository setting **Allow GitHub Actions to create and approve pull requests** must be enabled; the workflow creates review PRs but never approves them.
 
 Choose **credential-test** for a zero-generation check of the secret and configured model. Choose **connection-test** for a tiny structured response that also confirms credits and generation readiness. Choose **generate** for a reviewed Preview, late-preview Weekend Outlook, deterministic Waiver Wire, or Recap draft. If a draft cannot be created—for example, another Press review is open, the requested edition already exists, the late-preview timing/lineage rules are not satisfied, or a Recap is not final—the workflow fails visibly with a zero-cost explanation instead of looking successful without producing anything.
+
+## Publication health and safe recovery
+
+The Press selects the expected edition by the verified league season/week, not by the newest archive entry. Current article files are identity-checked once. Old articles remain available through an explicit Archive banner or older-edition button; they are never silently presented as the current week's report.
+
+- The status strip distinguishes Published, Pending, Overdue, Blocked, Not scheduled and Checking data. Deadlines use Chicago calendar time, including daylight saving time, and a 15-minute grace after the final retry. Stale or uncertain source data is shown separately and cannot establish an overdue target. Postseason recaps need independently verified bracket/weekly-score settlement.
+- The existing lineup refresh reevaluates status. There is no new independent polling timer or paid generation request. The small `content/press/status.json` file is read once alongside the article index; missing status history is safe.
+- A separate reporting job checks out fresh `main` and stages only the exact health file. Unvalidated article, prediction, snapshot, recovery and usage files from a failed paid attempt never enter a health-only commit. Each reporting run preserves a small sanitized diagnostic artifact; raw credentials and generated copy are excluded.
+- An unsuccessful **final scheduled retry** creates or updates a single season/week/edition GitHub issue. A verified later publication resolves only that exact issue. GitHub email delivery depends on the owner's existing notification settings; no email service or new recipient is configured. Alerts never authorize a second paid attempt.
+- If an article is already on `main` and only Pages failed, use **Re-run failed jobs** on the original automatic run after inspecting it. The planner detects the published identity, skips generation and can verify deployment without purchasing another article. A health-only build can repair the site while the original failed-deployment flag remains visible until a verified normal retry; the report deliberately does not declare recovery from a pending or unknown deployment.
+- If a paid request began but no article was published, recover the existing checkpoint/reservation branch. Do not delete the reservation, use force, or buy a second response just to clear an alert. A pre-request failure with a proven unused reservation remains eligible for normal retries.
+- Limits: an in-workflow reporter cannot prove that GitHub never triggered a schedule or that an entire runner was lost. The public deadline model can still show a missing edition when fresh league data establishes its target. An independent external uptime watcher is a separate future integration, not a guarantee made by this workflow.
+
+For offline browser review, open `tests/postseason-preview.html` on the local server. It is explicitly marked as a 2025 historical test fixture, uses generic roster labels, and makes no Sleeper or OpenAI requests. It is not current league reporting.

@@ -1,4 +1,5 @@
 import { assert, round, stableStringify } from '../press/utils.mjs';
+import postseason from '../../assets/postseason-model.js';
 
 const SCORE_SCALE = 100;
 
@@ -178,7 +179,31 @@ function seasonPrize(key, label, awardCents) {
   return { key, label, status: 'pending', awardCents, leaders: [], allocations: [] };
 }
 
-export function buildSeasonPrizes(config, weekly, bracket) {
+export function postseasonFinalCandidate(config, league, rosters) {
+  const verifiedInteger = value => (typeof value === 'number' || typeof value === 'string' && value.trim() !== '') && Number.isInteger(Number(value)) ? Number(value) : null;
+  const snapshot = {leagueId:String(league?.league_id || ''),season:verifiedInteger(league?.season),status:league?.status,
+    currentWeek:verifiedInteger(league?.settings?.leg),lastScoredWeek:verifiedInteger(league?.settings?.last_scored_leg),
+    regularSeasonWeeks:config.regularSeasonWeeks,playoffSettings:league?.settings || {},rosters,divisionMetadata:league?.metadata || {}};
+  const format = postseason.format(snapshot);
+  const ids = new Set((rosters || []).map(roster => verifiedInteger(roster?.roster_id)));
+  const recordsFinal = Array.isArray(rosters) && rosters.length === config.managers.length && ids.size === config.managers.length && !ids.has(null) && config.managers.every(manager => ids.has(manager.rosterId)) && rosters.every(roster => {
+    const values = ['wins','losses','ties'].map(key => verifiedInteger(roster?.settings?.[key]));
+    return values.every(value => value != null && value >= 0) && values.reduce((sum, value) => sum + value, 0) === config.regularSeasonWeeks;
+  });
+  return snapshot.leagueId === config.leagueId && snapshot.season === config.season && ['in_season','complete'].includes(snapshot.status) && format.supported && recordsFinal && snapshot.currentWeek >= format.endWeek && snapshot.lastScoredWeek >= format.endWeek ? snapshot : null;
+}
+
+function verifiedSeasonContext(config, candidate) {
+  if (!candidate?.proof) return null;
+  try {
+    const verified = postseason.context(candidate.proof);
+    return verified.eligible && verified.rawReady && verified.phase.key === 'final' && verified.settlementProof.weekFinal &&
+      verified.leagueId === config.leagueId && verified.season === config.season && verified.week === verified.format.endWeek &&
+      verified.format.regularSeasonWeeks === config.regularSeasonWeeks && verified.settlementProof.lastScoredWeek >= verified.format.endWeek ? verified : null;
+  } catch { return null; }
+}
+
+export function buildSeasonPrizes(config, weekly, candidate) {
   const prizes = [
     seasonPrize('firstPlace', 'First Place', dollarsToCents(config.seasonPrizes.firstPlace)),
     seasonPrize('secondPlace', 'Second Place', dollarsToCents(config.seasonPrizes.secondPlace)),
@@ -194,21 +219,23 @@ export function buildSeasonPrizes(config, weekly, bracket) {
     pointsPrize.status = 'provisional';
     pointsPrize.leaders = leaders.map((leader) => ({ ...identityFields(leader), score: displayScore(leader.scoreUnits) }));
   }
-  const title = (bracket || []).find((item) => Number(item.p) === 1);
-  const third = (bracket || []).find((item) => Number(item.p) === 3);
+  const verified = verifiedSeasonContext(config, candidate);
+  const title = verified?.pairings.find(item => item.bracket === 'winners' && item.placement === 1);
+  const third = verified?.pairings.find(item => item.bracket === 'winners' && item.placement === 3);
   const byRoster = new Map(config.managers.map((manager) => [manager.rosterId, manager]));
-  const complete = title?.w && title?.l && third?.w && byRoster.has(Number(title.w)) && byRoster.has(Number(title.l)) && byRoster.has(Number(third.w));
+  const placementIds = [title?.winnerRosterId,title?.loserRosterId,third?.winnerRosterId];
+  const pointsPrize = prizes.find((prize) => prize.key === 'regularSeasonPointsLeader');
+  const complete = verified && title?.settled && third?.settled && placementIds.every(id => byRoster.has(id)) && new Set(placementIds).size === 3 && pointsPrize.leaders.length > 0;
   if (!complete) return { status: 'pending', prizes };
   const placements = [
-    ['firstPlace', byRoster.get(Number(title.w))],
-    ['secondPlace', byRoster.get(Number(title.l))],
-    ['thirdPlace', byRoster.get(Number(third.w))]
+    ['firstPlace', byRoster.get(title.winnerRosterId)],
+    ['secondPlace', byRoster.get(title.loserRosterId)],
+    ['thirdPlace', byRoster.get(third.winnerRosterId)]
   ];
   placements.forEach(([key, manager]) => {
     const prize = prizes.find((item) => item.key === key), leaders = [identityFields(manager)];
     prize.status = 'final';prize.leaders = leaders;prize.allocations = allocatePrize(prize.awardCents, leaders);
   });
-  const pointsPrize = prizes.find((prize) => prize.key === 'regularSeasonPointsLeader');
   assert(pointsPrize.leaders.length > 0, 'The playoff bracket is final before all regular-season scoring was reconciled.');
   pointsPrize.status = 'final';pointsPrize.allocations = allocatePrize(pointsPrize.awardCents, pointsPrize.leaders);
   return { status: 'final', prizes };

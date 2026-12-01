@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { assertPredictionLineage, expectedPredictionSnapshot, hasPublishedForecastLedger, isLateForecastLedger } from './lineage.mjs';
+import { assertPostseasonSnapshot, assertPredictionLineage, expectedPredictionSnapshot, hasPublishedForecastLedger, isLateForecastLedger } from './lineage.mjs';
+import { postseasonFactsFixture } from '../../tests/helpers/press-postseason.mjs';
 
 test('recaps grade the immutable pregame prediction against the final snapshot', () => {
   const pregame = { id: 'week-01-pre' };
@@ -71,5 +72,40 @@ test('results-only mode is never available for previews, live or mutable snapsho
   assert.throws(() => assertPredictionLineage({ ...resultOnlyLineage(), articleType: 'week_preview' }), /only for a recap/);
   for (const override of [{ kind: 'live' }, { phase: { key: 'live' } }, { immutable: false }, { id: null }]) {
     assert.throws(() => assertPredictionLineage({ ...resultOnlyLineage(), publishedSnapshot: { ...resultOnlyLineage().publishedSnapshot, ...override } }), /immutable final snapshot/);
+  }
+});
+
+test('postseason validation reconstructs all frozen context and exact active membership from source proof', async () => {
+  const { snapshot } = await postseasonFactsFixture({ phase: 'final' }).buildFacts();
+  assert.equal(assertPostseasonSnapshot(snapshot, { requireFinal: true }).pairings.length, 4);
+  const changes = [
+    (row) => { row.postseason.pairings[0].rosterIdB = 1; },
+    (row) => { row.postseason.activeRosterIds.push(1); },
+    (row) => { row.postseason.proof.snapshot.stale = true; },
+    (row) => { row.postseason.proof.rows.find((team) => team.rosterId === 6).points = null; },
+    (row) => { row.postseason.phase.key = 'live'; },
+    (row) => { row.teams[0].manager = 'Blumbo'; },
+    (row) => { row.matchups[0].currentScoreB = 0; },
+    (row) => { row.immutable = false; }
+  ];
+  for (const mutate of changes) {
+    const forged = structuredClone(snapshot);
+    mutate(forged);
+    assert.throws(() => assertPostseasonSnapshot(forged, { requireFinal: true }), /postseason/);
+  }
+});
+
+test('postseason recap source membership is exact for both original and late ledgers', async () => {
+  const final = (await postseasonFactsFixture({ phase: 'final' }).buildFacts()).snapshot;
+  for (const phase of ['scheduled', 'live']) {
+    const { snapshot: baseline, prediction } = await postseasonFactsFixture({ phase }).buildFacts();
+    baseline.immutable = true;
+    const input = { articleType: 'week_recap', publishedSnapshot: final, ledger: prediction,
+      originalSnapshot: phase === 'scheduled' ? baseline : null, lateSnapshot: phase === 'live' ? baseline : null };
+    assert.equal(assertPredictionLineage(input), baseline.id);
+    const forged = structuredClone(prediction);
+    forged.predictions.pop();
+    assert.throws(() => assertPredictionLineage({ ...input, ledger: forged }), /exactly the verified matchups/);
+    assert.throws(() => assertPredictionLineage({ ...input, resultsOnly: true, ledger: { state: phase === 'scheduled' ? 'locked_original' : 'locked_late' } }), /cannot discard a published forecast/);
   }
 });

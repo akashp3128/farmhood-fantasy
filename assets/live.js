@@ -8,7 +8,7 @@
 
   const API='https://api.sleeper.app/v1';
   const API_ROOT='https://api.sleeper.app';
-  const SCHEMA=3;
+  const SCHEMA=4;
   const BASE_TTL=60000;
   const CACHE_MAX_AGE=24*60*60*1000;
   const PLAYER_TTL=10*60*1000;
@@ -17,6 +17,7 @@
   const weekCache=new Map();
   const playerCache=new Map();
   const scheduleCache=new Map();
+  const postseasonCache=new Map();
   let currentSnapshot=null;
   let pendingBase=null;
   let baseExpiresAt=0;
@@ -26,6 +27,13 @@
 
   const finite=(value,fallback=0)=>Number.isFinite(Number(value))?Number(value):fallback;
   const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
+  const verifiedNumber=value=>(typeof value==='number'||typeof value==='string'&&value.trim()!=='')&&Number.isFinite(Number(value))?Number(value):null;
+  const PLAYOFF_SETTINGS=['start_week','leg','last_scored_leg','playoff_week_start','playoff_teams','playoff_round_type','playoff_seed_type','playoff_type','league_average_match','divisions'];
+  function postseasonModel(){
+    if(root.FarmhoodPostseasonModel)return root.FarmhoodPostseasonModel;
+    if(typeof module==='object'&&module.exports&&typeof require==='function')return require('./postseason-model.js');
+    throw new Error('The verified postseason rules helper is unavailable.');
+  }
 
   function normalizeConfig(input){
     const c=input||{};
@@ -105,12 +113,15 @@
         wins:finite(settings.wins,0),
         losses:finite(settings.losses,0),
         ties:finite(settings.ties,0),
+        recordVerified:['wins','losses','ties'].every(key=>{const value=verifiedNumber(settings[key]);return Number.isInteger(value)&&value>=0;}),
         pf:seasonPoints(settings,'fpts'),
         pa:seasonPoints(settings,'fpts_against')
       };
     });
 
     const leagueWeek=finite(league.settings&&league.settings.leg,0);
+    const verifiedLeagueWeek=verifiedNumber(league.settings&&league.settings.leg);
+    const weekVerified=Number.isInteger(verifiedLeagueWeek)&&verifiedLeagueWeek>=1&&verifiedLeagueWeek<=18;
     const stateWeek=finite(state.leg,finite(state.week,1));
     const currentWeek=clamp(leagueWeek||stateWeek||1,1,18);
     const allowedStatus=['pre_draft','drafting','in_season','complete'];
@@ -118,6 +129,11 @@
     const status=allowedStatus.includes(league.status)?league.status:'in_season';
     const seasonType=allowedType.includes(state.season_type)?state.season_type:(currentWeek>cfg.regularSeasonWeeks?'post':'regular');
     const startDate=/^\d{4}-\d{2}-\d{2}$/.test(String(state.season_start_date||''))?state.season_start_date:'';
+    const playoffSettings={};
+    PLAYOFF_SETTINGS.forEach(key=>{if(Object.prototype.hasOwnProperty.call(league.settings||{},key))playoffSettings[key]=league.settings[key];});
+    const lastScoredValue=verifiedNumber(league.settings&&league.settings.last_scored_leg);
+    const lastScoredWeek=Number.isInteger(lastScoredValue)&&lastScoredValue>=0?lastScoredValue:null;
+    const divisionMetadata=Object.fromEntries(Object.entries(league.metadata||{}).filter(([key])=>/^division_\d/.test(key)));
     const matchups=normalizeMatchups(bundle.matchups);
     const allowedPositions=new Set(['QB','RB','WR','TE','FLEX','K','DEF','DL','LB','DB','IDP','SUPER_FLEX','REC_FLEX']);
     const rosterPositions=(Array.isArray(league.roster_positions)?league.roster_positions:[])
@@ -134,7 +150,11 @@
       status,
       seasonType,
       currentWeek,
+      weekVerified,
       regularSeasonWeeks:cfg.regularSeasonWeeks,
+      playoffSettings,
+      lastScoredWeek,
+      divisionMetadata,
       startDate,
       rosterPositions,
       scoringSettings,
@@ -232,6 +252,46 @@
       if(item)item[1]=fresh;
     }
     return Object.fromEntries(pairs);
+  }
+
+  async function loadPostseason(snapshot,options){
+    const opts=options||{}, helper=postseasonModel(), rules=helper.format(snapshot);
+    const requested=verifiedNumber(opts.week), week=requested!=null?requested:Math.min(snapshot.currentWeek,rules.endWeek||snapshot.currentWeek);
+    let rows=Object.prototype.hasOwnProperty.call(opts,'rows')?opts.rows:week===snapshot.currentWeek?snapshot.matchups:[];
+    const games=opts.games||opts.players&&opts.players.games||{};
+    const build=(entry,fresh,error)=>{
+      const result=helper.context({snapshot,week,rows,winners:entry&&entry.winners,losers:entry&&entry.losers,
+        source:{fresh,fetchedAt:entry&&entry.fetchedAt||null},games});
+      if(error){result.source.error=String(error.message||error);result.issues.push(result.source.error);}
+      return result;
+    };
+    if(!rules.supported||snapshot.currentWeek<rules.playoffWeekStart)return build(null,false);
+    const key=String(snapshot.leagueId)+':'+snapshot.season;
+    const prior=postseasonCache.get(key);
+    if(snapshot.stale)return build(prior,false,new Error('The league snapshot is stale; official postseason data is unavailable.'));
+    let entry=prior;
+    if(!entry||opts.force||Date.now()>=entry.expiresAt){
+      if(entry&&entry.pending){
+        try{entry=await entry.pending;}catch(error){return build(entry,false,error);}
+      }else{
+        const pending=Promise.all([
+          fetchJSON(`/league/${snapshot.leagueId}/winners_bracket`),
+          fetchJSON(`/league/${snapshot.leagueId}/losers_bracket`)
+        ]).then(([winners,losers])=>{
+          if(!Array.isArray(winners)||!Array.isArray(losers))throw new Error('Sleeper did not return both postseason bracket arrays.');
+          const fetchedAt=Date.now(), next={winners,losers,fetchedAt,expiresAt:fetchedAt+BASE_TTL};
+          postseasonCache.set(key,next);return next;
+        }).catch(error=>{if(prior)postseasonCache.set(key,{...prior,pending:null,expiresAt:0});else postseasonCache.delete(key);throw error;});
+        const waiting={...(prior||{}),pending,expiresAt:0};postseasonCache.set(key,waiting);
+        try{entry=await pending;}catch(error){return build(prior,false,error);}
+      }
+    }else if(entry.pending){
+      try{entry=await entry.pending;}catch(error){return build(entry,false,error);}
+    }
+    if(!Object.prototype.hasOwnProperty.call(opts,'rows')&&week!==snapshot.currentWeek){
+      try{rows=await loadWeek(week,{force:!!opts.force});}catch(error){return build(entry,false,error);}
+    }
+    return build(entry,true);
   }
 
   function hasScoring(rows){
@@ -448,8 +508,9 @@
     const stored=(baseline&&Array.isArray(baseline.teams)?baseline.teams:baseline&&Array.isArray(baseline.lineups)?baseline.lineups:[]);
     stored.forEach(team=>{if(team&&team.name)baselineTeams.set(team.name,team);});
     const reportedPhase=phase(snapshot);
-    const gameStarted=Object.values(games).some(game=>game&&game.status&&!['pre_game','scheduled'].includes(game.status));
-    const watchPhase=reportedPhase.key==='scheduled'&&gameStarted
+    const knownGameStatuses=new Set(['pre_game','scheduled','live','in_game','final','complete','post_game']);
+    const gameStarted=Object.values(games).some(game=>game&&['live','in_game','final','complete','post_game'].includes(String(game.status||'').trim().toLowerCase()));
+    const watchPhase=['scheduled','postseason'].includes(reportedPhase.key)&&gameStarted
       ?{key:'live',label:`Week ${snapshot.currentWeek} · Live`}
       :reportedPhase;
     const usesOfficialScore=['live','final'].includes(watchPhase.key);
@@ -466,11 +527,13 @@
           locked:!!game.status&&!['pre_game','scheduled'].includes(game.status)};
       });
       const occupiedStarters=starters.filter(player=>player.id!=='0');
-      const lockedStarters=occupiedStarters.filter(player=>player.locked);
+      const missingGameStatusPlayers=snapshot.currentWeek>snapshot.regularSeasonWeeks
+        ?occupiedStarters.filter(player=>!knownGameStatuses.has(String(player.gameStatus||'').trim().toLowerCase())).map(missingProjectionPlayer):[];
+      const lockedStarters=occupiedStarters.filter(player=>player.locked&&(snapshot.currentWeek<=snapshot.regularSeasonWeeks||knownGameStatuses.has(String(player.gameStatus||'').trim().toLowerCase())));
       const forecastStarters=usesOfficialScore?occupiedStarters.filter(player=>!player.locked):occupiedStarters;
       const missingProjectionPlayers=forecastStarters.filter(player=>effectiveProjection(player)==null).map(missingProjectionPlayer);
       const pregameMissing=occupiedStarters.some(player=>effectiveProjection(player)==null);
-      const remainingProjection=missingProjectionPlayers.length?null:forecastStarters.reduce((sum,player)=>sum+effectiveProjection(player),0);
+      const remainingProjection=missingProjectionPlayers.length||missingGameStatusPlayers.length?null:forecastStarters.reduce((sum,player)=>sum+effectiveProjection(player),0);
       const pregameProjection=pregameMissing?null:occupiedStarters.reduce((sum,player)=>sum+effectiveProjection(player),0);
       const currentScore=row.points!=null?finite(row.points,0):0;
       const projection=remainingProjection==null?null:usesOfficialScore?currentScore+remainingProjection:remainingProjection;
@@ -494,7 +557,7 @@
       const starterList=starters.map(player=>player.id),lineupHash=starterList.join('.'),prior=baselineTeams.get(name);
       const priorHash=prior&&(prior.lineupHash||(Array.isArray(prior.starterIds)?prior.starterIds.join('.'):''));
       return {rosterId:row.rosterId,name,projection,currentScore,remainingProjection,pregameProjection,
-        forecastStatus:projection==null?'incomplete':'complete',missingProjectionPlayers,
+        forecastStatus:projection==null?'incomplete':'complete',missingProjectionPlayers,missingGameStatusPlayers,
         startedAtCapture:lockedStarters.length>0,lockedStarterCount:lockedStarters.length,
         lineupHash,starterIds:starterList,starters,bench,injuries,
         emptySlots:starters.filter(player=>player.id==='0').map(player=>player.slot),lockedSlots:starters.filter(player=>player.locked).map(player=>player.slot),pivots,
@@ -510,11 +573,15 @@
         ...a.missingProjectionPlayers.map(player=>Object.assign({manager:a.name,side:'A'},player)),
         ...b.missingProjectionPlayers.map(player=>Object.assign({manager:b.name,side:'B'},player))
       ];
+      const missingGameStatusPlayers=[
+        ...a.missingGameStatusPlayers.map(player=>Object.assign({manager:a.name,side:'A'},player)),
+        ...b.missingGameStatusPlayers.map(player=>Object.assign({manager:b.name,side:'B'},player))
+      ];
       return {matchupId:group.id,managerA:a.name,managerB:b.name,projectionA:a.projection,projectionB:b.projection,
         currentScoreA:a.currentScore,currentScoreB:b.currentScore,
         remainingProjectionA:a.remainingProjection,remainingProjectionB:b.remainingProjection,
         pregameProjectionA:a.pregameProjection,pregameProjectionB:b.pregameProjection,
-        forecastStatus:ready?'complete':'incomplete',missingProjectionPlayers,
+        forecastStatus:ready?'complete':'incomplete',missingProjectionPlayers,missingGameStatusPlayers,
         startedAtCapture:a.startedAtCapture||b.startedAtCapture,
         lockedStarterCount:a.lockedStarterCount+b.lockedStarterCount,
         predictedWinner:ready?(probabilityA>=.5?a.name:b.name):null,
@@ -708,13 +775,14 @@
   }
 
   function clearMemory(){
-    currentSnapshot=null;pendingBase=null;baseExpiresAt=0;lastCurrentWeek=null;requestVersion=0;appliedVersion=0;weekCache.clear();playerCache.clear();scheduleCache.clear();
+    currentSnapshot=null;pendingBase=null;baseExpiresAt=0;lastCurrentWeek=null;requestVersion=0;appliedVersion=0;weekCache.clear();playerCache.clear();scheduleCache.clear();postseasonCache.clear();
   }
 
   return {
     load,
     loadWeek,
     loadSeasonWeeks,
+    loadPostseason,
     loadPlayers,
     normalizeConfig,
     normalizeBundle,
@@ -726,6 +794,7 @@
     standings,
     groupMatchups,
     normalizeProjections,
+    normalizeSchedule,
     projectedPoints,
     playerImage,
     lineupFor,

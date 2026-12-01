@@ -32,7 +32,8 @@
     }));
     const settings = {...league.settings};
     if (Object.keys(league.metadata || {}).some(key => /^division_\d/.test(key))) settings.divisions = Math.max(1, Number(settings.divisions || 0));
-    return {snapshot, weeks:Object.fromEntries(entries), model:{completedThrough:completed, regularSeasonWeeks:regular, playoffTeams:Number(settings.playoff_teams)}, shape:{leagueSettings:settings}};
+    const postseason=typeof root.FarmhoodLive.loadPostseason==='function'?await root.FarmhoodLive.loadPostseason(snapshot,{force}):null;
+    return {snapshot, postseason, weeks:Object.fromEntries(entries), model:{completedThrough:completed, regularSeasonWeeks:regular, playoffTeams:Number(settings.playoff_teams)}, shape:{leagueSettings:settings}};
   }
   function encodeScenario(model, picks, scores) {
     return JSON.stringify({v:1, league:model.leagueId, season:model.season, through:model.completedThrough, picks, scores,fixtures:Object.fromEntries(model.games.map(game=>[game.key,[game.a,game.b]]))});
@@ -73,16 +74,18 @@
     if(!state.openScores)state.openScores={};
     const settings = hooks || {};
     const host = node('div','pm-machine');
+    if(Number(bundle.snapshot.currentWeek)>model.regularSeasonWeeks){
+      host.appendChild(node('p','pm-callout','The regular-season scenario machine is closed for the postseason. The reported bracket below is separate from hypothetical picks; no seeds are inferred from standings.'));
+      if(root.FarmhoodPostseasonView)host.appendChild(root.FarmhoodPostseasonView.render(bundle.postseason,bundle.snapshot.rosters));
+      const link=node('a','postseason-link','Open the live playoff matchups →');link.href='matchups.html';host.appendChild(link);
+      return {element:host,model,state,result:api.evaluateScenario(model,{},{})};
+    }
     if(model.unsupported.length){
       model.unsupported.forEach(text=>host.appendChild(node('p','pm-warning',text)));
       host.appendChild(node('p','pm-note','No scenario was applied. Review the league rules before using this machine.'));
       return {element:host,model,state,result:api.evaluateScenario(model,{},{})};
     }
-    if(Number(bundle.snapshot.currentWeek)>model.regularSeasonWeeks){
-      host.appendChild(node('p','pm-callout','The regular-season scenario machine is closed for the postseason. Remaining playoff results and commissioner-adjusted seeds are not inferred from regular-season standings.'));
-      const link=node('a','','Open the live playoff matchups →');link.href='matchups.html';host.appendChild(link);
-      return {element:host,model,state,result:api.evaluateScenario(model,{},{})};
-    }
+    if(root.FarmhoodPostseasonView&&bundle.postseason)host.appendChild(root.FarmhoodPostseasonView.summary(bundle.postseason,bundle.snapshot.rosters));
     const actions = node('div','pm-actions');
     const liveNotice = node('p','pm-action-notice'); liveNotice.setAttribute('role','status');
     const progress = node('div','pm-progress'); progress.setAttribute('aria-live','polite');
@@ -249,7 +252,7 @@
   }
   function mount(target) {
     const host=target||root.document.getElementById('app');if(!host)return;
-    host.textContent='';host.appendChild(root.header('Playoff Machine','The Race to Six','Pick the remaining winners. See every manager’s path through the same playoff field.'));
+    host.textContent='';host.appendChild(root.header('Playoff Machine & Postseason','The Race to Six','Explore the regular-season race, then follow verified Sleeper playoff matchups and reported advancement.'));
     const links=node('div','pm-page-links');const compare=node('a','','Compare everyone’s schedules →');compare.href='schedule.html#compare';const odds=node('a','','Historical playoff odds →');odds.href='schedule.html#odds';links.append(compare,odds);host.appendChild(links);
     const status=node('div','pm-status'),content=node('div','pm-content');host.append(status,content);
     let state=null,previousModel=null,version=0;
@@ -272,7 +275,7 @@
         previousModel=model;
         const view=render(bundle,state);content.textContent='';content.appendChild(view.element);
         if(focus){const next=content.querySelector('[data-pm-focus="'+focus+'"]');if(next)next.focus({preventScroll:true});}
-        if(notice)view.element.querySelector('.pm-action-notice').textContent=notice;
+        const noticeNode=view.element.querySelector('.pm-action-notice');if(notice&&noticeNode)noticeNode.textContent=notice;
         status.textContent='';status.appendChild(root.liveStatusBar(bundle.snapshot,()=>refresh(true)));
       } catch(_error) { if(request!==version)return;status.textContent='Could not refresh verified league data. '+(state?'Your current scenario is still shown.':'No estimated standings have been substituted.');const retry=button('Try again',()=>refresh(true));status.appendChild(retry); }
     }

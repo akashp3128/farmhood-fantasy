@@ -16,6 +16,7 @@ import {
 import { validatePress } from './validate.mjs';
 import { writeJsonAtomic } from './utils.mjs';
 import { buildLateFactsFixture, lateFactsFixture } from '../../tests/helpers/press-outlook.mjs';
+import { postseasonFactsFixture } from '../../tests/helpers/press-postseason.mjs';
 
 const copy = {
   title: 'Weekend Outlook after Thursday',
@@ -500,4 +501,129 @@ test('normalizes exact canonical handles before validation and records recoverab
   assert.equal(checkpoint.structuredCopy.title, accepted.title);
   assert.equal(checkpoint.normalization.corrections[0].canonical, 'Blumbo');
   assert.equal(checkpoint.semanticValidation.status, 'passed');
+});
+
+function playoffCopy(source, type) {
+  const { snapshot: facts } = source;
+  return {
+    title: `Week ${facts.week}: the verified playoff matchups`,
+    dek: 'Official weekly pairs, round labels and captured scores.',
+    lead: ['The covered playoff matchups are on the record.', 'Only verified participants appear on this board.'],
+    pullQuote: 'The weekly pairs are verified.',
+    keyStat: { label: 'Covered matchups', value: String(facts.matchups.length), note: 'Verified playoff pairs.' },
+    matchups: facts.matchups.map((row) => ({ matchupId: row.matchupId, headline: row.label,
+      analysis: `Captured score: ${row.currentScoreA} to ${row.currentScoreB}.`, upsetPath: '', historyNote: '', factIds: row.factIds })),
+    storylines: facts.teams.slice(0, 3).map((team) => ({ title: `${team.manager}: on the board`, body: 'The captured score is verified.', subjects: [team.manager], factIds: facts.matchups[0].factIds })),
+    awards: type === 'recap' ? facts.teams.slice(0, 3).map((team) => ({ title: 'On the record', recipient: team.manager, body: 'A verified playoff appearance.', factIds: facts.matchups[0].factIds })) : []
+  };
+}
+
+function mockPlayoffCopy(source, type, requests) {
+  return async (url, request) => {
+    requests.push(String(url));
+    if (String(url).endsWith('/responses/input_tokens')) return Response.json({ input_tokens: 1000 });
+    assert.equal(String(url), `${PRESS_CONFIG.openaiApiRoot}/responses`);
+    const body = JSON.parse(request.body), input = JSON.parse(body.input);
+    assert.equal(input.snapshot.matchups.length, source.snapshot.matchups.length);
+    assert.equal(input.snapshot.teams.length, source.snapshot.teams.length);
+    assert.equal(input.snapshot.postseason.round, source.snapshot.postseason.round);
+    assert.equal(Object.hasOwn(input.snapshot.postseason, 'proof'), false, 'raw bracket proof does not inflate paid prompt input');
+    assert.match(body.instructions, /covered playoff matchups/);
+    assert.match(body.instructions, /LOWER score/);
+    return Response.json({ id: `playoff-${type}`, status: 'completed', model: 'gpt-5.6-terra',
+      usage: { input_tokens: 1000, output_tokens: 1000, total_tokens: 2000 }, output_text: JSON.stringify(playoffCopy(source, type)) });
+  };
+}
+
+test('four-pair playoff Preview and original-ledger Recap validate exact active participants and reject tampering', async (t) => {
+  const fixture = await generationFixture(t), requests = [];
+  const pre = await postseasonFactsFixture({ phase: 'scheduled' }).buildFacts();
+  globalThis.fetch = mockPlayoffCopy(pre, 'preview', requests);
+  await generatePress({ ...fixture, options: { type: 'preview', season: 2026, week: 15 }, buildFacts: async () => structuredClone(pre) });
+  const final = await postseasonFactsFixture({ phase: 'final' }).buildFacts();
+  globalThis.fetch = mockPlayoffCopy(final, 'recap', requests);
+  await generatePress({ ...fixture, options: { type: 'recap', season: 2026, week: 15 }, buildFacts: async () => structuredClone(final) });
+  assert.equal(requests.filter((url) => url.endsWith('/responses')).length, 2);
+  assert.equal((await validatePress({ root: fixture.root })).articles, 2);
+  const articlePath = path.join(fixture.root, 'content/articles/2026/week-15-recap.json');
+  const article = JSON.parse(await readFile(articlePath, 'utf8'));
+  assert.equal(article.matchups.length, 4);
+  assert.equal(article.lineupSnapshot.teams.length, 8);
+  assert.equal(article.receipts.graded, 4);
+  assert.equal(article.matchups[0].rosterIdA, 6);
+  const predictionPath = path.join(fixture.root, 'content/predictions/2026-week-15.json');
+  const ledger = JSON.parse(await readFile(predictionPath, 'utf8'));
+  const forgedLedger = structuredClone(ledger);
+  forgedLedger.predictions[0].rosterIdA = 1;
+  await writeJsonAtomic(predictionPath, forgedLedger);
+  await assert.rejects(validatePress({ root: fixture.root }), /prediction rosterIdA mismatch/);
+  await writeJsonAtomic(predictionPath, ledger);
+  const forgedArticle = structuredClone(article);
+  forgedArticle.matchups[0].advancingManager = forgedArticle.matchups[0].managerB;
+  await writeJsonAtomic(articlePath, forgedArticle);
+  await assert.rejects(validatePress({ root: fixture.root }), /advancingManager mismatch/);
+  await writeJsonAtomic(articlePath, article);
+  const finalPath = path.join(fixture.root, 'content/snapshots/2026/week-15/final.json');
+  const savedFinal = JSON.parse(await readFile(finalPath, 'utf8'));
+  const forgedFinal = structuredClone(savedFinal);
+  forgedFinal.postseason.settlementProof.weekFinal = false;
+  await writeJsonAtomic(finalPath, forgedFinal);
+  await assert.rejects(validatePress({ root: fixture.root }), /settlementProof does not match/);
+  await writeJsonAtomic(finalPath, savedFinal);
+  globalThis.fetch = async () => assert.fail('A published postseason retry must never contact an API.');
+  await generatePress({ ...fixture, options: { type: 'recap', season: 2026, week: 15 }, buildFacts: async () => assert.fail('A duplicate must not fetch facts.') });
+  await generatePress({ ...fixture, options: { type: 'recap', season: 2026, week: 15, 'snapshot-only': true }, buildFacts: async () => assert.fail('A frozen final must not be rebuilt.') });
+  assert.equal((await validatePress({ root: fixture.root })).articles, 2);
+});
+
+test('championship late-ledger recap preserves official tie advancement and distinct toilet-bowl advancement', async (t) => {
+  const fixture = await generationFixture(t), requests = [];
+  const late = await postseasonFactsFixture({ week: 17 }).buildFacts();
+  globalThis.fetch = mockPlayoffCopy(late, 'late-preview', requests);
+  await generatePress({ ...fixture, options: { type: 'late-preview', season: 2026, week: 17 }, buildFacts: async () => structuredClone(late) });
+  const final = await postseasonFactsFixture({ week: 17, phase: 'final', tied: true, mutate: ({ base }) => {
+    base.matchups.find((row) => row.rosterId === 7).points = 50;
+    base.matchups.find((row) => row.rosterId === 8).points = 120;
+  } }).buildFacts();
+  globalThis.fetch = mockPlayoffCopy(final, 'recap', requests);
+  await generatePress({ ...fixture, options: { type: 'recap', season: 2026, week: 17 }, buildFacts: async () => structuredClone(final) });
+  assert.equal((await validatePress({ root: fixture.root })).articles, 2);
+  const article = JSON.parse(await readFile(path.join(fixture.root, 'content/articles/2026/week-17-recap.json'), 'utf8'));
+  assert.equal(article.receipts, null);
+  assert.equal(article.matchups[0].winner, PRESS_CONFIG.rosterNames[1]);
+  assert.equal(article.matchups[0].currentScoreA, article.matchups[0].currentScoreB);
+  const toilet = article.matchups.find((row) => row.bracket === 'consolation' && row.placement === 1);
+  assert.equal(toilet.advancingManager, PRESS_CONFIG.rosterNames[7]);
+  assert.equal(toilet.winner, PRESS_CONFIG.rosterNames[8]);
+  assert.equal(toilet.officialWinner, null);
+  assert.equal(requests.filter((url) => url.endsWith('/responses')).length, 2);
+});
+
+test('results-only playoff recaps work without synthetic ledgers, but unproved reused finals never reach AI', async (t) => {
+  const fixture = await generationFixture(t), requests = [];
+  const final = await postseasonFactsFixture({ week: 17, phase: 'final', tied: true }).buildFacts();
+  const finalPath = path.join(fixture.root, 'content/snapshots/2026/week-17/final.json');
+  const forged = structuredClone(final.snapshot);
+  delete forged.postseason;
+  await writeJsonAtomic(finalPath, forged);
+  globalThis.fetch = async () => assert.fail('An unproved final must not reach token counting or AI.');
+  const options = { type: 'recap', season: 2026, week: 17 };
+  await assert.rejects(generatePress({ ...fixture, options, buildFacts: async () => assert.fail('A frozen final is not silently replaced.') }), /requires captured postseason source proof/);
+  await writeJsonAtomic(finalPath, final.snapshot);
+  globalThis.fetch = mockPlayoffCopy(final, 'recap', requests);
+  await generatePress({ ...fixture, options });
+  assert.equal((await validatePress({ root: fixture.root })).articles, 1);
+  const article = JSON.parse(await readFile(path.join(fixture.root, 'content/articles/2026/week-17-recap.json'), 'utf8'));
+  assert.equal(article.source.predictionKind, 'results_only');
+  assert.equal(article.matchups[0].winner, PRESS_CONFIG.rosterNames[1]);
+  assert.equal(article.receipts, null);
+  await assert.rejects(access(path.join(fixture.root, 'content/predictions/2026-week-17.json')), { code: 'ENOENT' });
+});
+
+test('stale cached postseason forecast feeds make zero token-count or generation calls', async (t) => {
+  const fixture = await generationFixture(t);
+  const stale = postseasonFactsFixture({ mutate: ({ playerFeed }) => { playerFeed.source = 'cache'; playerFeed.stale = true; } });
+  globalThis.fetch = async () => assert.fail('A cached forecast feed must not contact token counting or AI.');
+  await assert.rejects(generatePress({ ...fixture, options: { type: 'late-preview', season: 2026, week: 15 }, buildFacts: stale.buildFacts }), /fresh successful player feed/);
+  await assert.rejects(access(path.join(fixture.root, 'content/snapshots/2026/week-15/live.json')), { code: 'ENOENT' });
 });

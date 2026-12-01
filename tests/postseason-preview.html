@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<base href="../">
+<title>Offline postseason UI fixture — not current results</title>
+<link rel="stylesheet" href="../assets/styles.css">
+<link rel="stylesheet" href="assets/postseason.css?v=20261201-review1">
+</head>
+<body>
+<main class="wrap" style="padding-top:24px">
+<div class="note"><strong>OFFLINE UI TEST · 2025 historical fixture · NOT current 2026 results.</strong><p>This page reads only the sanitized fixture stored with the tests. It does not contact Sleeper or generate an article. The timestamp below belongs to the test fixture.</p></div>
+<h1 style="font-family:var(--serif);margin:20px 0">Postseason review</h1>
+<label for="fixture-state">Test state</label><select id="fixture-state" style="min-height:44px;margin:8px 0;padding:8px;max-width:100%;width:320px;display:block">
+<option value="15">Week 15 · first-round byes</option>
+<option value="16">Week 16 · semifinals and placements</option>
+<option value="17" selected>Week 17 · final and idle teams</option>
+<option value="preliminary">Preliminary · must not show official teams</option>
+<option value="stale">Stale · must not show official teams</option>
+</select>
+<div id="fixture-view" aria-live="polite"></div>
+</main>
+<script src="assets/postseason-model.js?v=20261201-review1"></script>
+<script src="assets/postseason-view.js?v=20261201-review1"></script>
+<script>
+(async()=>{
+  const response=await fetch('tests/fixtures/postseason-2025.json');
+  if(!response.ok)throw Error('The offline fixture could not be loaded.');
+  const original=await response.json(),select=document.getElementById('fixture-state'),host=document.getElementById('fixture-view');
+  function paint(){
+    const data=structuredClone(original),state=select.value,week=/^1[567]$/.test(state)?Number(state):17;
+    if(state==='preliminary'){data.snapshot.currentWeek=12;data.snapshot.lastScoredWeek=11;}
+    if(state==='stale')data.snapshot.stale=true;
+    const context=FarmhoodPostseasonModel.context({snapshot:data.snapshot,week,rows:data.weeks[week],winners:data.winners,losers:data.losers,source:{fresh:true,fetchedAt:Date.UTC(2026,10,29)}});
+    const rosters=data.snapshot.rosters.map(team=>({...team,name:'Fixture roster '+team.rosterId}));
+    host.replaceChildren(FarmhoodPostseasonView.summary(context,rosters),FarmhoodPostseasonView.render(context,rosters));
+  }
+  select.addEventListener('change',paint);paint();
+})().catch(()=>{document.getElementById('fixture-view').textContent='Offline fixture unavailable; no current result has been substituted.';});
+</script>
+</body>
+</html>
