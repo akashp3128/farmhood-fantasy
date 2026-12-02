@@ -1,8 +1,38 @@
 {
   "schemaVersion": 1,
-  "featuredArticleId": "2026-week-12-late-preview",
-  "updatedAt": "2026-11-27T23:20:08.459Z",
+  "featuredArticleId": "2026-week-12-recap",
+  "updatedAt": "2026-12-02T13:02:16.486Z",
   "articles": [
+    {
+      "articleId": "2026-week-12-recap",
+      "path": "content/articles/2026/week-12-recap.json",
+      "type": "week_recap",
+      "edition": "Postgame Edition",
+      "season": 2026,
+      "week": 12,
+      "status": "published",
+      "title": "Week 12 Recap: Six Finals, Zero Mercy",
+      "dek": "Siccboi posted the week’s top score, Blumbo detonated sidjunlee, and the reigning champ learned that an Out-listed tight end is not a bold contrarian play.",
+      "publishedAt": "2026-12-02T13:02:16.486Z",
+      "dataAsOf": "2026-12-02T13:02:16.486Z",
+      "forecastContext": {
+        "mode": "late_outlook_baseline",
+        "capturedAt": "2026-11-27T23:20:08.459Z",
+        "sourceSnapshotId": "farmhood-2026-week-12-live-91a2a35aece5a3cc",
+        "knownScoringIncluded": true,
+        "receiptEligible": false
+      },
+      "storylines": [
+        "Siccboi owns the scoreboard",
+        "Blumbo brought a demolition permit",
+        "Archibaldo’s rare comfort cushion"
+      ],
+      "tags": [
+        "Recap",
+        "Week 12",
+        "Lineup Watch"
+      ]
+    },
     {
       "articleId": "2026-week-12-late-preview",
       "path": "content/articles/2026/week-12-late-preview.json",
