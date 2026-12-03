@@ -1,0 +1,698 @@
+{
+  "schemaVersion": 1,
+  "kind": "transactions",
+  "season": 2026,
+  "week": 13,
+  "generatedAt": "2026-12-03T20:30:32.074Z",
+  "dataAsOf": "2026-12-03T20:30:32.074Z",
+  "immutable": true,
+  "source": {
+    "provider": "Sleeper API",
+    "leagueId": "1377086848295260160",
+    "endpoint": "https://api.sleeper.app/v1/league/1377086848295260160/transactions/13",
+    "statusFilter": "complete",
+    "includedTypes": [
+      "waiver",
+      "free_agent"
+    ],
+    "excludedTypes": [
+      "trade"
+    ]
+  },
+  "summary": {
+    "completedTransactions": 18,
+    "waiverClaims": 1,
+    "freeAgentMoves": 17,
+    "adds": 14,
+    "drops": 12,
+    "managersActive": 9,
+    "waiverBidsReported": 1,
+    "faabSpent": 5,
+    "highestBids": [
+      {
+        "manager": "akaaashh",
+        "player": "Houston Texans",
+        "bid": 5,
+        "transactionId": "1433789961525547008"
+      }
+    ],
+    "mostActiveManagers": [
+      "Blumbo"
+    ],
+    "mostActiveCount": 4,
+    "topAddedPositions": [
+      "DEF",
+      "RB",
+      "WR"
+    ],
+    "topAddedPositionCount": 4
+  },
+  "managerSummaries": [
+    {
+      "manager": "Blumbo",
+      "rosterId": 1,
+      "transactionCount": 4,
+      "waiverClaims": 0,
+      "waiverBidsReported": 0,
+      "freeAgentMoves": 4,
+      "adds": 3,
+      "drops": 3,
+      "faabSpent": null
+    },
+    {
+      "manager": "akaaashh",
+      "rosterId": 2,
+      "transactionCount": 3,
+      "waiverClaims": 1,
+      "waiverBidsReported": 1,
+      "freeAgentMoves": 2,
+      "adds": 2,
+      "drops": 2,
+      "faabSpent": 5
+    },
+    {
+      "manager": "maco71",
+      "rosterId": 9,
+      "transactionCount": 3,
+      "waiverClaims": 0,
+      "waiverBidsReported": 0,
+      "freeAgentMoves": 3,
+      "adds": 3,
+      "drops": 1,
+      "faabSpent": null
+    },
+    {
+      "manager": "Siccboi",
+      "rosterId": 8,
+      "transactionCount": 2,
+      "waiverClaims": 0,
+      "waiverBidsReported": 0,
+      "freeAgentMoves": 2,
+      "adds": 2,
+      "drops": 1,
+      "faabSpent": null
+    },
+    {
+      "manager": "turi70",
+      "rosterId": 7,
+      "transactionCount": 2,
+      "waiverClaims": 0,
+      "waiverBidsReported": 0,
+      "freeAgentMoves": 2,
+      "adds": 1,
+      "drops": 2,
+      "faabSpent": null
+    },
+    {
+      "manager": "jwislek_20",
+      "rosterId": 4,
+      "transactionCount": 1,
+      "waiverClaims": 0,
+      "waiverBidsReported": 0,
+      "freeAgentMoves": 1,
+      "adds": 1,
+      "drops": 1,
+      "faabSpent": null
+    },
+    {
+      "manager": "martinch94",
+      "rosterId": 6,
+      "transactionCount": 1,
+      "waiverClaims": 0,
+      "waiverBidsReported": 0,
+      "freeAgentMoves": 1,
+      "adds": 1,
+      "drops": 0,
+      "faabSpent": null
+    },
+    {
+      "manager": "pgorny",
+      "rosterId": 10,
+      "transactionCount": 1,
+      "waiverClaims": 0,
+      "waiverBidsReported": 0,
+      "freeAgentMoves": 1,
+      "adds": 1,
+      "drops": 1,
+      "faabSpent": null
+    },
+    {
+      "manager": "vpitello34",
+      "rosterId": 12,
+      "transactionCount": 1,
+      "waiverClaims": 0,
+      "waiverBidsReported": 0,
+      "freeAgentMoves": 1,
+      "adds": 0,
+      "drops": 1,
+      "faabSpent": null
+    }
+  ],
+  "transactions": [
+    {
+      "transactionId": "1434310216127619072",
+      "sleeperTransactionId": "1434310216127619072",
+      "transactionType": "free_agent",
+      "status": "complete",
+      "season": 2026,
+      "week": 13,
+      "completedAt": "2026-12-03T20:11:53.022Z",
+      "rosterId": 1,
+      "manager": "Blumbo",
+      "adds": [
+        {
+          "playerId": "11575",
+          "name": "Ray Davis",
+          "position": "RB",
+          "team": "BUF"
+        }
+      ],
+      "drops": [
+        {
+          "playerId": "9506",
+          "name": "Sean Tucker",
+          "position": "RB",
+          "team": "TB"
+        }
+      ],
+      "waiverBid": null,
+      "waiverPriority": null,
+      "claimSequence": null,
+      "factIds": [
+        "2026:w13:transaction:1434310216127619072"
+      ]
+    },
+    {
+      "transactionId": "1433789961525547008",
+      "sleeperTransactionId": "1433789961525547008",
+      "transactionType": "waiver",
+      "status": "complete",
+      "season": 2026,
+      "week": 13,
+      "completedAt": "2026-12-03T07:15:49.432Z",
+      "rosterId": 2,
+      "manager": "akaaashh",
+      "adds": [
+        {
+          "playerId": "HOU",
+          "name": "Houston Texans",
+          "position": "DEF",
+          "team": "HOU"
+        }
+      ],
+      "drops": [
+        {
+          "playerId": "NE",
+          "name": "New England Patriots",
+          "position": "DEF",
+          "team": "NE"
+        }
+      ],
+      "waiverBid": 5,
+      "waiverPriority": null,
+      "claimSequence": 0,
+      "factIds": [
+        "2026:w13:transaction:1433789961525547008"
+      ]
+    },
+    {
+      "transactionId": "1434035294499241984",
+      "sleeperTransactionId": "1434035294499241984",
+      "transactionType": "free_agent",
+      "status": "complete",
+      "season": 2026,
+      "week": 13,
+      "completedAt": "2026-12-03T01:59:26.597Z",
+      "rosterId": 4,
+      "manager": "jwislek_20",
+      "adds": [
+        {
+          "playerId": "5001",
+          "name": "Dalton Schultz",
+          "position": "TE",
+          "team": "HOU"
+        }
+      ],
+      "drops": [
+        {
+          "playerId": "2505",
+          "name": "Darren Waller",
+          "position": "TE",
+          "team": "CAR"
+        }
+      ],
+      "waiverBid": null,
+      "waiverPriority": null,
+      "claimSequence": null,
+      "factIds": [
+        "2026:w13:transaction:1434035294499241984"
+      ]
+    },
+    {
+      "transactionId": "1434025945286590464",
+      "sleeperTransactionId": "1434025945286590464",
+      "transactionType": "free_agent",
+      "status": "complete",
+      "season": 2026,
+      "week": 13,
+      "completedAt": "2026-12-03T01:22:17.571Z",
+      "rosterId": 9,
+      "manager": "maco71",
+      "adds": [
+        {
+          "playerId": "11577",
+          "name": "Will Shipley",
+          "position": "RB",
+          "team": "PHI"
+        }
+      ],
+      "drops": [
+        {
+          "playerId": "8122",
+          "name": "Zonovan Knight",
+          "position": "RB",
+          "team": "ARI"
+        }
+      ],
+      "waiverBid": null,
+      "waiverPriority": null,
+      "claimSequence": null,
+      "factIds": [
+        "2026:w13:transaction:1434025945286590464"
+      ]
+    },
+    {
+      "transactionId": "1434025613840121856",
+      "sleeperTransactionId": "1434025613840121856",
+      "transactionType": "free_agent",
+      "status": "complete",
+      "season": 2026,
+      "week": 13,
+      "completedAt": "2026-12-03T01:20:58.548Z",
+      "rosterId": 1,
+      "manager": "Blumbo",
+      "adds": [
+        {
+          "playerId": "9506",
+          "name": "Sean Tucker",
+          "position": "RB",
+          "team": "TB"
+        }
+      ],
+      "drops": [],
+      "waiverBid": null,
+      "waiverPriority": null,
+      "claimSequence": null,
+      "factIds": [
+        "2026:w13:transaction:1434025613840121856"
+      ]
+    },
+    {
+      "transactionId": "1434025489667751936",
+      "sleeperTransactionId": "1434025489667751936",
+      "transactionType": "free_agent",
+      "status": "complete",
+      "season": 2026,
+      "week": 13,
+      "completedAt": "2026-12-03T01:20:28.944Z",
+      "rosterId": 1,
+      "manager": "Blumbo",
+      "adds": [
+        {
+          "playerId": "12489",
+          "name": "RJ Harvey",
+          "position": "RB",
+          "team": "DEN"
+        }
+      ],
+      "drops": [
+        {
+          "playerId": "11631",
+          "name": "Brian Thomas Jr.",
+          "position": "WR",
+          "team": "JAX"
+        }
+      ],
+      "waiverBid": null,
+      "waiverPriority": null,
+      "claimSequence": null,
+      "factIds": [
+        "2026:w13:transaction:1434025489667751936"
+      ]
+    },
+    {
+      "transactionId": "1434025382863982592",
+      "sleeperTransactionId": "1434025382863982592",
+      "transactionType": "free_agent",
+      "status": "complete",
+      "season": 2026,
+      "week": 13,
+      "completedAt": "2026-12-03T01:20:03.479Z",
+      "rosterId": 9,
+      "manager": "maco71",
+      "adds": [
+        {
+          "playerId": "10226",
+          "name": "Andrei Iosivas",
+          "position": "WR",
+          "team": "CIN"
+        }
+      ],
+      "drops": [],
+      "waiverBid": null,
+      "waiverPriority": null,
+      "claimSequence": null,
+      "factIds": [
+        "2026:w13:transaction:1434025382863982592"
+      ]
+    },
+    {
+      "transactionId": "1434024405888933889",
+      "sleeperTransactionId": "1434024405888933889",
+      "transactionType": "free_agent",
+      "status": "complete",
+      "season": 2026,
+      "week": 13,
+      "completedAt": "2026-12-03T01:16:10.550Z",
+      "rosterId": 9,
+      "manager": "maco71",
+      "adds": [
+        {
+          "playerId": "4039",
+          "name": "Cooper Kupp",
+          "position": "WR",
+          "team": "SEA"
+        }
+      ],
+      "drops": [],
+      "waiverBid": null,
+      "waiverPriority": null,
+      "claimSequence": null,
+      "factIds": [
+        "2026:w13:transaction:1434024405888933889"
+      ]
+    },
+    {
+      "transactionId": "1433995459847782400",
+      "sleeperTransactionId": "1433995459847782400",
+      "transactionType": "free_agent",
+      "status": "complete",
+      "season": 2026,
+      "week": 13,
+      "completedAt": "2026-12-02T23:21:09.277Z",
+      "rosterId": 7,
+      "manager": "turi70",
+      "adds": [
+        {
+          "playerId": "4943",
+          "name": "Sam Darnold",
+          "position": "QB",
+          "team": "SEA"
+        }
+      ],
+      "drops": [
+        {
+          "playerId": "4017",
+          "name": "Deshaun Watson",
+          "position": "QB",
+          "team": "CLE"
+        }
+      ],
+      "waiverBid": null,
+      "waiverPriority": null,
+      "claimSequence": null,
+      "factIds": [
+        "2026:w13:transaction:1433995459847782400"
+      ]
+    },
+    {
+      "transactionId": "1433995356235907073",
+      "sleeperTransactionId": "1433995356235907073",
+      "transactionType": "free_agent",
+      "status": "complete",
+      "season": 2026,
+      "week": 13,
+      "completedAt": "2026-12-02T23:20:44.573Z",
+      "rosterId": 7,
+      "manager": "turi70",
+      "adds": [],
+      "drops": [
+        {
+          "playerId": "13305",
+          "name": "Mike Washington Jr.",
+          "position": "RB",
+          "team": "LV"
+        }
+      ],
+      "waiverBid": null,
+      "waiverPriority": null,
+      "claimSequence": null,
+      "factIds": [
+        "2026:w13:transaction:1433995356235907073"
+      ]
+    },
+    {
+      "transactionId": "1433887900017115136",
+      "sleeperTransactionId": "1433887900017115136",
+      "transactionType": "free_agent",
+      "status": "complete",
+      "season": 2026,
+      "week": 13,
+      "completedAt": "2026-12-02T16:13:45.015Z",
+      "rosterId": 12,
+      "manager": "vpitello34",
+      "adds": [],
+      "drops": [
+        {
+          "playerId": "7049",
+          "name": "Jauan Jennings",
+          "position": "WR",
+          "team": null
+        }
+      ],
+      "waiverBid": null,
+      "waiverPriority": null,
+      "claimSequence": null,
+      "factIds": [
+        "2026:w13:transaction:1433887900017115136"
+      ]
+    },
+    {
+      "transactionId": "1433823040260558848",
+      "sleeperTransactionId": "1433823040260558848",
+      "transactionType": "free_agent",
+      "status": "complete",
+      "season": 2026,
+      "week": 13,
+      "completedAt": "2026-12-02T11:56:01.244Z",
+      "rosterId": 10,
+      "manager": "pgorny",
+      "adds": [
+        {
+          "playerId": "GB",
+          "name": "Green Bay Packers",
+          "position": "DEF",
+          "team": "GB"
+        }
+      ],
+      "drops": [
+        {
+          "playerId": "WAS",
+          "name": "Washington Commanders",
+          "position": "DEF",
+          "team": "WAS"
+        }
+      ],
+      "waiverBid": null,
+      "waiverPriority": null,
+      "claimSequence": null,
+      "factIds": [
+        "2026:w13:transaction:1433823040260558848"
+      ]
+    },
+    {
+      "transactionId": "1433819511957499904",
+      "sleeperTransactionId": "1433819511957499904",
+      "transactionType": "free_agent",
+      "status": "complete",
+      "season": 2026,
+      "week": 13,
+      "completedAt": "2026-12-02T11:42:00.030Z",
+      "rosterId": 2,
+      "manager": "akaaashh",
+      "adds": [
+        {
+          "playerId": "13413",
+          "name": "Cyrus Allen",
+          "position": "WR",
+          "team": "KC"
+        }
+      ],
+      "drops": [],
+      "waiverBid": null,
+      "waiverPriority": null,
+      "claimSequence": null,
+      "factIds": [
+        "2026:w13:transaction:1433819511957499904"
+      ]
+    },
+    {
+      "transactionId": "1433819361826582528",
+      "sleeperTransactionId": "1433819361826582528",
+      "transactionType": "free_agent",
+      "status": "complete",
+      "season": 2026,
+      "week": 13,
+      "completedAt": "2026-12-02T11:41:24.236Z",
+      "rosterId": 2,
+      "manager": "akaaashh",
+      "adds": [],
+      "drops": [
+        {
+          "playerId": "11564",
+          "name": "Drake Maye",
+          "position": "QB",
+          "team": "NE"
+        }
+      ],
+      "waiverBid": null,
+      "waiverPriority": null,
+      "claimSequence": null,
+      "factIds": [
+        "2026:w13:transaction:1433819361826582528"
+      ]
+    },
+    {
+      "transactionId": "1433815982354235392",
+      "sleeperTransactionId": "1433815982354235392",
+      "transactionType": "free_agent",
+      "status": "complete",
+      "season": 2026,
+      "week": 13,
+      "completedAt": "2026-12-02T11:27:58.507Z",
+      "rosterId": 1,
+      "manager": "Blumbo",
+      "adds": [],
+      "drops": [
+        {
+          "playerId": "12469",
+          "name": "Dylan Sampson",
+          "position": "RB",
+          "team": "CLE"
+        }
+      ],
+      "waiverBid": null,
+      "waiverPriority": null,
+      "claimSequence": null,
+      "factIds": [
+        "2026:w13:transaction:1433815982354235392"
+      ]
+    },
+    {
+      "transactionId": "1433767151814053890",
+      "sleeperTransactionId": "1433767151814053890",
+      "transactionType": "free_agent",
+      "status": "complete",
+      "season": 2026,
+      "week": 13,
+      "completedAt": "2026-12-02T08:13:56.399Z",
+      "rosterId": 8,
+      "manager": "Siccboi",
+      "adds": [
+        {
+          "playerId": "PHI",
+          "name": "Philadelphia Eagles",
+          "position": "DEF",
+          "team": "PHI"
+        }
+      ],
+      "drops": [
+        {
+          "playerId": "HOU",
+          "name": "Houston Texans",
+          "position": "DEF",
+          "team": "HOU"
+        }
+      ],
+      "waiverBid": null,
+      "waiverPriority": null,
+      "claimSequence": null,
+      "factIds": [
+        "2026:w13:transaction:1433767151814053890"
+      ]
+    },
+    {
+      "transactionId": "1433766450610331648",
+      "sleeperTransactionId": "1433766450610331648",
+      "transactionType": "free_agent",
+      "status": "complete",
+      "season": 2026,
+      "week": 13,
+      "completedAt": "2026-12-02T08:11:09.219Z",
+      "rosterId": 6,
+      "manager": "martinch94",
+      "adds": [
+        {
+          "playerId": "DET",
+          "name": "Detroit Lions",
+          "position": "DEF",
+          "team": "DET"
+        }
+      ],
+      "drops": [],
+      "waiverBid": null,
+      "waiverPriority": null,
+      "claimSequence": null,
+      "factIds": [
+        "2026:w13:transaction:1433766450610331648"
+      ]
+    },
+    {
+      "transactionId": "1433765661686890497",
+      "sleeperTransactionId": "1433765661686890497",
+      "transactionType": "free_agent",
+      "status": "complete",
+      "season": 2026,
+      "week": 13,
+      "completedAt": "2026-12-02T08:08:01.125Z",
+      "rosterId": 8,
+      "manager": "Siccboi",
+      "adds": [
+        {
+          "playerId": "6783",
+          "name": "Jerry Jeudy",
+          "position": "WR",
+          "team": "CLE"
+        }
+      ],
+      "drops": [],
+      "waiverBid": null,
+      "waiverPriority": null,
+      "claimSequence": null,
+      "factIds": [
+        "2026:w13:transaction:1433765661686890497"
+      ]
+    }
+  ],
+  "factIds": [
+    "2026:w13:transaction:1434310216127619072",
+    "2026:w13:transaction:1433789961525547008",
+    "2026:w13:transaction:1434035294499241984",
+    "2026:w13:transaction:1434025945286590464",
+    "2026:w13:transaction:1434025613840121856",
+    "2026:w13:transaction:1434025489667751936",
+    "2026:w13:transaction:1434025382863982592",
+    "2026:w13:transaction:1434024405888933889",
+    "2026:w13:transaction:1433995459847782400",
+    "2026:w13:transaction:1433995356235907073",
+    "2026:w13:transaction:1433887900017115136",
+    "2026:w13:transaction:1433823040260558848",
+    "2026:w13:transaction:1433819511957499904",
+    "2026:w13:transaction:1433819361826582528",
+    "2026:w13:transaction:1433815982354235392",
+    "2026:w13:transaction:1433767151814053890",
+    "2026:w13:transaction:1433766450610331648",
+    "2026:w13:transaction:1433765661686890497"
+  ],
+  "id": "farmhood-2026-week-13-transactions-44b2c663d6fff654"
+}

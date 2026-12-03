@@ -1,8 +1,31 @@
 {
   "schemaVersion": 1,
-  "featuredArticleId": "2026-week-12-recap",
-  "updatedAt": "2026-12-02T13:02:16.486Z",
+  "featuredArticleId": "2026-week-13-waiver-recap",
+  "updatedAt": "2026-12-03T20:30:32.074Z",
   "articles": [
+    {
+      "articleId": "2026-week-13-waiver-recap",
+      "path": "content/articles/2026/week-13-waiver-recap.json",
+      "type": "week_waiver_recap",
+      "edition": "Waiver Wire",
+      "season": 2026,
+      "week": 13,
+      "status": "published",
+      "title": "Week 13 Waiver Wire: 1 Claim, 17 Free-Agent Moves",
+      "dek": "Sleeper recorded 18 completed transactions: 1 waiver claim and 17 free-agent moves, covering 14 adds and 12 drops.",
+      "publishedAt": "2026-12-03T20:30:32.074Z",
+      "dataAsOf": "2026-12-03T20:30:32.074Z",
+      "storylines": [
+        "Blumbo led the transaction count",
+        "1 successful waiver claim",
+        "DEF and RB and WR led the add board"
+      ],
+      "tags": [
+        "Waiver Wire",
+        "Week 13",
+        "Transactions"
+      ]
+    },
     {
       "articleId": "2026-week-12-recap",
       "path": "content/articles/2026/week-12-recap.json",
