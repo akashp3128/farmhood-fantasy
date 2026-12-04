@@ -1,8 +1,38 @@
 {
   "schemaVersion": 1,
-  "featuredArticleId": "2026-week-13-waiver-recap",
-  "updatedAt": "2026-12-03T20:30:32.074Z",
+  "featuredArticleId": "2026-week-13-late-preview",
+  "updatedAt": "2026-12-04T22:25:20.683Z",
   "articles": [
+    {
+      "articleId": "2026-week-13-late-preview",
+      "path": "content/articles/2026/week-13-late-preview.json",
+      "type": "week_late_preview",
+      "edition": "Weekend Outlook",
+      "season": 2026,
+      "week": 13,
+      "status": "published",
+      "title": "Week 13 Weekend Outlook: Thursday Has Spoken, and It Chose Chaos",
+      "dek": "Known Thursday scoring is on the board; five matchups have complete late projections, while cuch–turi70 is awaiting BAL DEF status and projection data.",
+      "publishedAt": "2026-12-04T22:25:20.683Z",
+      "dataAsOf": "2026-12-04T22:25:20.683Z",
+      "forecastContext": {
+        "mode": "late_outlook",
+        "capturedAt": "2026-12-04T22:25:20.683Z",
+        "sourceSnapshotId": "farmhood-2026-week-13-live-fc66338b2ea4a61d",
+        "knownScoringIncluded": true,
+        "receiptEligible": false
+      },
+      "storylines": [
+        "The title defense opens with a deficit",
+        "Questionable tags are all over the board",
+        "One matchup refuses to be projected"
+      ],
+      "tags": [
+        "Weekend Outlook",
+        "Week 13",
+        "Lineup Watch"
+      ]
+    },
     {
       "articleId": "2026-week-13-waiver-recap",
       "path": "content/articles/2026/week-13-waiver-recap.json",
