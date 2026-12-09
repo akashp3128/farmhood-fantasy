@@ -1,112 +1,158 @@
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 const source=fs.readFileSync(require.resolve('./player-feed-data.js'),'utf8');
+const BASE=Date.parse('2026-12-08T20:00:00Z');
+function item(id='1',name='Kenneth Walker',date=BASE-60000,extra={}){
+ return {id:'nfl'+id,name,headline:name+': Ready after practice',summary:'The player practiced fully Tuesday. Visit RotoWire.com for more analysis on this update.',publishedAt:date,url:'https://www.rotowire.com//football/player/player-'+id,...extra};
+}
+function rss(items=[item(),item('2','Unknown Athlete',BASE-120000)],ttl=10){
+ return '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>RotoWire.com Latest NFL News</title><link>https://www.rotowire.com</link><ttl>'+ttl+'</ttl><image><title>Other title in image</title><link>https://www.rotowire.com</link></image>'+items.map(row=>'<item><guid>'+row.id+'</guid><title><![CDATA['+row.headline+']]></title><description><![CDATA['+row.summary+']]></description><link>'+row.url+'</link><pubDate>'+new Date(row.publishedAt).toUTCString()+'</pubDate></item>').join('')+'</channel></rss>';
+}
 function harness(){
- let now=1800000000000,fail=false,metaFail=false,wrongWeek=false,rosterGate=null;const calls=[],metaCalls=[];
- const snapshot={leagueId:'1377086848295260160',season:2026,currentWeek:13,rosters:Array.from({length:12},(_,i)=>({rosterId:i+1,ownerId:'owner'+i,name:'Manager '+(i+1)}))};
+ let now=BASE,newsFail=false,rosterFail=false,metaFail=false,wrongWeek=false,newsText=rss(),rosterGate=null;const calls=[],metaCalls=[];
+ const snapshot={leagueId:'1377086848295260160',season:2026,currentWeek:14,rosters:Array.from({length:12},(_,i)=>({rosterId:i+1,ownerId:'owner'+i,name:'Manager '+(i+1)}))};
  const rosters=snapshot.rosters.map((row,i)=>({roster_id:row.rosterId,owner_id:row.ownerId,league_id:snapshot.leagueId,players:[String(100+i*2),String(101+i*2)],starters:[String(100+i*2),'0']}));
- const players=Object.fromEntries(Array.from({length:24},(_,i)=>[String(100+i),{name:'Named Athlete '+i,position:i%2?'WR':'RB',team:'CHI',injury:i<2?'Questionable':''}]));
+ const players=Object.fromEntries(Array.from({length:24},(_,i)=>[String(100+i),{name:i?'Named Athlete '+i:'Kenneth Walker III',position:i%2?'WR':'RB',team:'KC'}]));
  class Clock extends Date{static now(){return now;}}
- const context={Date:Clock,AbortController,setTimeout,clearTimeout,fetch:async(url,options)=>{
-   calls.push({url,options});if(fail)throw Error('offline');
-   if(url.endsWith('/rosters')){if(rosterGate)await rosterGate;return {ok:true,json:async()=>structuredClone(rosters)};}
-   return {ok:true,json:async()=>[{player_id:'100',count:500},{player_id:'101',count:20}]};
+ const context={Date:Clock,URL,AbortController,setTimeout,clearTimeout,fetch:async(url,options)=>{
+   calls.push({url,options});
+   if(url.endsWith('/rosters')){if(rosterFail)throw Error('offline');if(rosterGate)await rosterGate;return {ok:true,json:async()=>structuredClone(rosters)};}
+   if(newsFail)throw Error('offline');return {ok:true,headers:{get:()=>null},text:async()=>newsText};
  },FarmhoodLive:{loadPlayers:async(s,w,options)=>{
-   metaCalls.push({week:w,options});if(metaFail)throw Error('offline');
-   return {season:s.season,week:wrongWeek?w-1:w,players:structuredClone(players),fetchedAt:now,stale:false,source:'live'};
+   metaCalls.push({week:w,options});if(metaFail)throw Error('offline');return {season:s.season,week:wrongWeek?w-1:w,players:structuredClone(players),fetchedAt:now,stale:false,source:'live'};
  }}};
  vm.runInNewContext(source,context);
- return {api:context.FarmhoodPlayerFeedData,snapshot,rosters,players,calls,metaCalls,advance:n=>now+=n,now:()=>now,setFail:x=>fail=x,setMetaFail:x=>metaFail=x,setWrongWeek:x=>wrongWeek=x,setGate:x=>rosterGate=x};
+ return {api:context.FarmhoodPlayerFeedData,snapshot,rosters,players,calls,metaCalls,context,advance:n=>now+=n,now:()=>now,
+   setNewsFail:x=>newsFail=x,setRosterFail:x=>rosterFail=x,setMetaFail:x=>metaFail=x,setWrongWeek:x=>wrongWeek=x,setRSS:x=>newsText=x,setGate:x=>rosterGate=x};
 }
-test('only current starters with a listed availability flag appear by default; bench is opt-in',async()=>{
- const h=harness(),bundle=await h.api.load(h.snapshot),view=h.api.build(bundle);
- assert.equal(view.watch.state,'ready');assert.equal(view.watch.items.length,1);
- assert.equal(view.watch.items[0].name,'Named Athlete 0');assert.equal(view.watch.items[0].manager,'Manager 1');
- assert.equal(view.watch.items[0].starter,true);assert.equal(view.watch.items[0].injuryStatus,'Questionable');
- assert.equal(h.api.build(bundle,{scope:'rostered'}).watch.items.length,2);
- assert.match(view.watch.items[0].image,/sleepercdn\.com/);
+test('official RSS fields preserve report text, published time and original link, sorted newest first',()=>{
+ const h=harness(),feed=h.api.parseRSS(rss([item('2','Unknown Athlete',BASE-120000),item()]));
+ assert.equal(feed.items.length,2);assert.equal(feed.items[0].id,'nfl1');assert.equal(feed.items[0].headline,'Kenneth Walker: Ready after practice');
+ assert.equal(feed.items[0].summary,item().summary);assert.equal(feed.items[0].publishedAt,BASE-60000);assert.equal(feed.items[0].url,item().url);assert.equal(feed.ttlMs,600000);
+ assert.equal(feed.items[0].source,'RotoWire');
 });
-test('ownership comes from current rosters, never a weekly matchup or old starting roster',async()=>{
- const h=harness();h.snapshot.matchups=[{rosterId:12,players:['100'],starters:['100']}];
- const view=h.api.build(await h.api.load(h.snapshot));
- assert.equal(view.watch.items[0].rosterId,1);assert.equal(view.trends.items[0].ownedBy,'Manager 1');
+test('PST publication dates parse correctly and are not replaced with fetch time',()=>{
+ const h=harness(),xml=rss([item()]).replace(new Date(BASE-60000).toUTCString(),'Tue, 08 Dec 2026 5:38:00 AM PST');
+ assert.equal(h.api.parseRSS(xml).items[0].publishedAt,Date.parse('2026-12-08T13:38:00Z'));
+});
+test('source names map only unique normalized full names, tolerating punctuation, accents and suffixes',()=>{
+ const h=harness();for(const [a,b] of [['Kenneth Walker III','Kenneth Walker'],["Ja’Marr Chase","Ja'Marr Chase"],['D.J. Moore','DJ Moore'],['José Athlete Jr.','Jose Athlete'],['Amon-Ra St. Brown','Amon Ra St Brown']])assert.equal(h.api.normalizeName(a),h.api.normalizeName(b));
+ assert.notEqual(h.api.normalizeName('Josh Allen'),h.api.normalizeName('Keenan Allen'));
+});
+test('league reports use verified current ownership and include bench players, not old matchup ownership',async()=>{
+ const h=harness();h.rosters[0].starters=['101'];h.snapshot.matchups=[{rosterId:12,players:['100'],starters:['100']}];
+ const view=h.api.build(await h.api.load(h.snapshot));assert.equal(view.league.state,'ready');assert.equal(view.league.items.length,1);
+ assert.equal(view.league.items[0].rosterId,1);assert.equal(view.league.items[0].manager,'Manager 1');assert.equal(view.league.items[0].playerId,'100');assert.match(view.league.items[0].image,/sleepercdn\.com/);
+ assert.equal(view.nfl.items.length,2);assert.equal(view.managers.length,12);
+});
+test('manager filters restrict league news without filtering the NFL-wide news panel',async()=>{
+ const h=harness(),bundle=await h.api.load(h.snapshot),view=h.api.build(bundle,{manager:'2'});assert.equal(view.league.state,'empty');assert.match(view.league.message,/No matching report.*latest public feed/);assert.equal(view.nfl.items.length,2);
+ assert.equal(h.api.build(bundle,{manager:'1'}).league.items.length,1);
+});
+test('ambiguous names never produce a guessed player photo or ownership match',async()=>{
+ const h=harness();h.players['102'].name='Kenneth Walker';const view=h.api.build(await h.api.load(h.snapshot));
+ assert.equal(view.league.items.length,0);assert.equal(view.nfl.items[0].playerId,undefined);assert.equal(view.nfl.items[0].name,'Kenneth Walker');
+});
+test('surname-only, partial and unknown names are never matched to Farmhood rosters',async()=>{
+ const h=harness();h.players['100'].name='Kenny Walker';const view=h.api.build(await h.api.load(h.snapshot));
+ assert.equal(view.league.items.length,0);assert.equal(view.nfl.items[0].playerId,undefined);assert.equal(view.nfl.items[1].name,'Unknown Athlete');assert.equal(view.nfl.items[1].image,undefined);
 });
 test('all twelve roster IDs, league IDs, owners and unique ownership are checked',()=>{
- const h=harness();
- for(const mutate of [r=>r.pop(),r=>r[0].roster_id=12,r=>r[0].owner_id='stranger',r=>r[0].league_id='99999999999999',r=>r[0].players.push('102'),r=>r[0].starters.push('999')]){
+ const h=harness();for(const mutate of [r=>r.pop(),r=>r[0].roster_id=12,r=>r[0].owner_id='stranger',r=>r[0].league_id='99999999999999',r=>r[0].players.push('102'),r=>r[0].starters.push('999')]){
    const rows=structuredClone(h.rosters);mutate(rows);assert.throws(()=>h.api.normalizeRosters(rows,h.snapshot));
  }
 });
-test('roster identity changes invalidate cached ownership even during the one-minute TTL',async()=>{
+test('roster identity changes invalidate cached ownership during the one-minute TTL',async()=>{
  const h=harness();await h.api.load(h.snapshot);h.snapshot.rosters[0].ownerId='replacement';h.rosters[0].owner_id='replacement';h.snapshot.rosters[0].name='Replacement';
- const view=h.api.build(await h.api.load(h.snapshot));assert.equal(view.watch.items[0].manager,'Replacement');
- assert.equal(h.calls.filter(c=>c.url.endsWith('/rosters')).length,2);
+ assert.equal(h.api.build(await h.api.load(h.snapshot)).league.items[0].manager,'Replacement');assert.equal(h.calls.filter(c=>c.url.endsWith('/rosters')).length,2);
 });
-test('malformed snapshot identity causes no network or player requests',async()=>{
- for(const mutation of [s=>s.leagueId='../elsewhere',s=>s.currentWeek=null,s=>s.season='2026',s=>s.rosters.pop(),s=>s.rosters[0].rosterId=12]){
-   const h=harness();mutation(h.snapshot);const view=h.api.build(await h.api.load(h.snapshot));
-   assert.equal(view.watch.state,'unavailable');assert.equal(view.trends.state,'unavailable');assert.equal(h.calls.length,0);assert.equal(h.metaCalls.length,0);
+test('missing or malformed league identity still loads NFL news but makes no roster/player requests',async()=>{
+ for(const mutation of [()=>null,s=>({...s,leagueId:'../bad'}),s=>({...s,currentWeek:null}),s=>({...s,season:'2026'}),s=>({...s,rosters:[]})]){
+   const h=harness(),view=h.api.build(await h.api.load(mutation(h.snapshot)));assert.equal(view.nfl.state,'ready');assert.equal(view.league.state,'unavailable');assert.equal(view.nfl.items.length,2);assert.equal(h.calls.length,1);assert.equal(h.metaCalls.length,0);
  }
 });
-test('statuses are a conservative normalized allowlist, not news inferred from timestamps',()=>{
- const h=harness();for(const [raw,want] of [['Q','Questionable'],['injured reserve','IR'],['Doubtful','Doubtful'],['OUT','Out'],['PUP','PUP'],['Suspended','Suspended'],['Inactive','Inactive'],['Probable','Probable'],['Healthy',''],['breaking news',''],[null,'']])assert.equal(h.api.injury(raw),want);
+test('metadata failures and roster outages do not suppress NFL news or invent league ownership',async()=>{
+ for(const type of ['meta','roster']){
+   const h=harness();if(type==='meta')h.setMetaFail(true);else h.setRosterFail(true);
+   const view=h.api.build(await h.api.load(h.snapshot));assert.equal(view.nfl.state,'ready');assert.equal(view.nfl.items.length,2);assert.equal(view.league.state,'unavailable');assert.equal(view.league.items.length,0);
+ }
 });
-test('unverified names and positions are omitted, counted and never assumed healthy',async()=>{
- const h=harness();h.players['100'].name='Player 100';h.players['102'].position='INVALID';
- const view=h.api.build(await h.api.load(h.snapshot));assert.equal(view.watch.items.length,0);assert.equal(view.watch.missingMetadataCount,2);
- assert.match(view.watch.message,/available details/);assert.match(view.trends.message,/no verified details/);assert.equal(view.trends.items.length,1);
+test('wrong-week metadata is rejected without suppressing independent source reports',async()=>{
+ const h=harness();h.setWrongWeek(true);const view=h.api.build(await h.api.load(h.snapshot));assert.equal(view.week,14);assert.equal(view.league.state,'unavailable');assert.equal(view.nfl.state,'ready');assert.equal(view.nfl.items[0].playerId,undefined);
 });
-test('absence of injury flags produces an honest empty state',async()=>{
- const h=harness();Object.values(h.players).forEach(row=>row.injury='');const view=h.api.build(await h.api.load(h.snapshot));
- assert.equal(view.watch.state,'empty');assert.match(view.watch.message,/No listed injury/);assert.equal(view.watch.stale,false);
+test('missing metadata is disclosed and unknown synthetic Player names never become verified matches',async()=>{
+ const h=harness();h.players['100'].name='Player 100';const view=h.api.build(await h.api.load(h.snapshot));
+ assert.equal(view.league.missingMetadataCount,1);assert.match(view.league.message,/No matching report/);assert.equal(view.league.items.length,0);assert.equal(view.nfl.items[0].name,'Kenneth Walker');
+ assert.equal(h.api.build(await h.api.load(h.snapshot),{manager:'2'}).league.missingMetadataCount,0);
 });
-test('empty starter selections are distinguished from a healthy starting lineup',async()=>{
- const h=harness();h.rosters.forEach(row=>row.starters=[]);
- const bundle=await h.api.load(h.snapshot),view=h.api.build(bundle);
- assert.equal(view.watch.state,'empty');assert.match(view.watch.message,/No current starters are selected/);
- assert.equal(h.api.build(bundle,{scope:'rostered'}).watch.items.length,2);
+test('source calls are read-only, deduplicated, and never query AI, full articles, catalog or Sleeper news',async()=>{
+ const h=harness(),[a,b]=await Promise.all([h.api.load(h.snapshot),h.api.load(h.snapshot)]);assert.equal(a.news,b.news);assert.equal(h.calls.length,2);assert.equal(h.metaCalls.length,1);
+ for(const call of h.calls){assert.equal(call.options.credentials,'omit');assert.equal(call.options.redirect,'error');assert.equal(call.options.method,undefined);assert.match(call.url,/^(?:https:\/\/www\.rotowire\.com\/rss\/news\.php\?sport=NFL|https:\/\/api\.sleeper\.app\/v1\/league\/\d+\/rosters)$/);assert.doesNotMatch(call.url,/graphql|openai|football\/player|\/players\/nfl/);}
+ assert.equal(h.calls[0].options.cache,'default');
 });
-test('trends validate IDs and numeric counts without coercing null, strings or NaN to zero',()=>{
- const h=harness(),rows=h.api.normalizeTrends([{player_id:'100',count:0},{player_id:'101',count:100},{player_id:'102',count:null},{player_id:'103',count:'50'},{player_id:'104',count:NaN},{player_id:'105',count:-1},{player_id:'../../x',count:50},{player_id:'101',count:500}]);
- assert.equal(rows.length,2);assert.equal(rows[0].playerId,'101');assert.equal(rows[1].count,0);
+test('RSS cache respects a minimum ten minutes even for manual force and repeated week changes',async()=>{
+ const h=harness();await h.api.load(h.snapshot);h.advance(31000);await h.api.load(h.snapshot,{force:true});
+ h.advance(500000);await h.api.load({...h.snapshot,currentWeek:15},{force:true});assert.equal(h.calls.filter(c=>c.url===h.api.NEWS_URL).length,1);
+ h.advance(70000);await h.api.load(h.snapshot,{force:true});assert.equal(h.calls.filter(c=>c.url===h.api.NEWS_URL).length,2);
 });
-test('calls are read-only, deduplicated, cached and do not download the catalog or call AI',async()=>{
- const h=harness();const [a,b]=await Promise.all([h.api.load(h.snapshot),h.api.load(h.snapshot)]);await h.api.load(h.snapshot,{force:true});
- assert.equal(a.players,b.players);assert.equal(h.calls.length,3);assert.equal(h.metaCalls.length,1);
- assert.equal(h.metaCalls[0].options.force,true);
- for(const call of h.calls){assert.equal(call.options.credentials,'omit');assert.equal(call.options.cache,'no-store');assert.equal(call.options.method,undefined);assert.match(call.url,/^https:\/\/api\.sleeper\.app\/v1\//);assert.doesNotMatch(call.url,/openai|\/players\/nfl\?/);}
+test('larger publisher TTL values are honored; smaller or malformed TTLs never hammer the source',async()=>{
+ const h=harness();h.setRSS(rss([item()],30));await h.api.load(null);h.advance(600001);await h.api.load(null,{force:true});assert.equal(h.calls.length,1);
+ h.advance(1200000);await h.api.load(null);assert.equal(h.calls.length,2);
+ assert.equal(h.api.parseRSS(rss([item()],1)).ttlMs,600000);assert.equal(h.api.parseRSS(rss([item()],'invalid')).ttlMs,600000);
 });
-test('automatic refresh uses a minute for ownership and five minutes for metadata/trends',async()=>{
- const h=harness();await h.api.load(h.snapshot);h.advance(61000);await h.api.load(h.snapshot);
- assert.equal(h.calls.length,4);assert.equal(h.metaCalls.length,1);
- h.advance(240000);await h.api.load(h.snapshot);assert.equal(h.calls.length,7);assert.equal(h.metaCalls.length,2);
+test('roster and metadata refreshes retain independent one-minute/five-minute TTLs',async()=>{
+ const h=harness();await h.api.load(h.snapshot);h.advance(61000);await h.api.load(h.snapshot);assert.equal(h.calls.length,3);assert.equal(h.metaCalls.length,1);
+ h.advance(240000);await h.api.load(h.snapshot);assert.equal(h.calls.length,4);assert.equal(h.metaCalls.length,2);
 });
-test('manual refresh can bypass TTL only after thirty seconds',async()=>{
- const h=harness();await h.api.load(h.snapshot);h.advance(29000);await h.api.load(h.snapshot,{force:true});assert.equal(h.calls.length,3);
- h.advance(1001);await h.api.load(h.snapshot,{force:true});assert.equal(h.calls.length,6);assert.equal(h.metaCalls.length,2);
+test('failed source check retains original check/publication timestamps and visibly stale saved reports',async()=>{
+ const h=harness(),first=h.api.build(await h.api.load(h.snapshot));h.advance(600001);h.setNewsFail(true);
+ const view=h.api.build(await h.api.load(h.snapshot));assert.equal(view.nfl.state,'ready');assert.equal(view.nfl.stale,true);assert.equal(view.nfl.fetchedAt,first.nfl.fetchedAt);assert.equal(view.nfl.items[0].publishedAt,first.nfl.items[0].publishedAt);assert.equal(view.league.stale,true);
+ const before=h.calls.length;h.advance(60000);await h.api.load(null,{force:true});assert.equal(h.calls.length,before);
 });
-test('network failure retains last-good source timestamps and marks both panels stale',async()=>{
- const h=harness(),first=h.api.build(await h.api.load(h.snapshot)),checked=first.watch.fetchedAt;
- h.advance(310000);h.setFail(true);h.setMetaFail(true);
- const next=h.api.build(await h.api.load(h.snapshot));assert.equal(next.watch.fetchedAt,checked);assert.equal(next.watch.stale,true);assert.equal(next.trends.stale,true);
- assert.equal(next.trends.fetchedAt,first.trends.fetchedAt);assert.equal(next.trends.items[0].ownedBy,null);
+test('first source outage is unavailable, not empty, and invents no successful timestamp',async()=>{
+ const h=harness();h.setNewsFail(true);const view=h.api.build(await h.api.load(h.snapshot));assert.equal(view.nfl.state,'unavailable');assert.equal(view.nfl.fetchedAt,null);assert.equal(view.league.state,'unavailable');assert.match(view.league.message,/not confirmation/);
 });
-test('failures without saved data never invent a successful check timestamp',async()=>{
- const h=harness();h.setFail(true);h.setMetaFail(true);const view=h.api.build(await h.api.load(h.snapshot));
- assert.equal(view.watch.state,'unavailable');assert.equal(view.watch.fetchedAt,null);assert.equal(view.trends.fetchedAt,null);assert.equal(view.watch.items.length,0);
+test('legitimately empty RSS channel is distinct from network/parser failure',async()=>{
+ const h=harness();h.setRSS(rss([]));const view=h.api.build(await h.api.load(h.snapshot));assert.equal(view.nfl.state,'empty');assert.equal(view.league.state,'empty');assert.equal(view.nfl.stale,false);assert.equal(view.nfl.fetchedAt,BASE);
 });
-test('stale snapshot does not freshen the league watch or claim current trend ownership',async()=>{
- const h=harness();h.snapshot.stale=true;const view=h.api.build(await h.api.load(h.snapshot));
- assert.equal(view.watch.stale,true);assert.equal(view.trends.stale,false);assert.equal(view.trends.items[0].ownedBy,null);
+test('invalid XML, wrong channel and malformed reports fail closed instead of clearing the feed',()=>{
+ const h=harness();for(const xml of ['<html>challenge</html>',rss().replace('</item>','</bad>'),rss().replace('</rss>',''),rss().replace('RotoWire.com Latest NFL News','Other feed'),rss().replace('<link>https://www.rotowire.com</link>','<link>https://attacker.test</link>'),rss().replace('<guid>nfl1</guid>','<guid>bad</guid>'),rss().replace('<pubDate>','<pubDate>bad-')])assert.throws(()=>h.api.parseRSS(xml));
 });
-test('a wrong-week metadata response is rejected rather than attached to the current week',async()=>{
- const h=harness();h.setWrongWeek(true);const view=h.api.build(await h.api.load(h.snapshot));assert.equal(view.week,13);assert.equal(view.watch.state,'unavailable');assert.equal(view.trends.items.length,0);
+test('DTDs, custom entities, excessive depth, oversized documents and too many items are rejected',()=>{
+ const h=harness();for(const xml of ['<!DOCTYPE rss SYSTEM "https://attacker.test/entity">'+rss(),rss().replace('RotoWire.com Latest NFL News','RotoWire &unknown; Latest NFL News'),'<rss>'+('<x>'.repeat(20))+('</x>'.repeat(20))+'</rss>','x'.repeat(262145),rss(Array.from({length:51},(_,i)=>item(String(i))))])assert.throws(()=>h.api.parseRSS(xml));
 });
-test('a week change has independent ownership/player caches, even with a previous request pending',async()=>{
- const h=harness();let release;h.setGate(new Promise(resolve=>release=resolve));const old=h.api.load(h.snapshot);
- const next={...h.snapshot,currentWeek:14};const newer=h.api.load(next);release();const [a,b]=await Promise.all([old,newer]);
- assert.equal(a.week,13);assert.equal(b.week,14);assert.notEqual(a.identity,b.identity);assert.equal(h.metaCalls.length,2);
+test('unsafe links, credentials, ports, foreign hosts and future timestamps are rejected',()=>{
+ const h=harness();for(const url of ['javascript:alert(1)','http://www.rotowire.com/football/player/test','https://www.rotowire.com.evil.test/football/player/test','https://evil@www.rotowire.com/football/player/test','https://www.rotowire.com:8080/football/player/test','https://www.rotowire.com/football/player/test?redirect=evil'])assert.throws(()=>h.api.parseRSS(rss([item('1','Kenneth Walker',BASE-60000,{url})])));
+ assert.throws(()=>h.api.parseRSS(rss([item('1','Kenneth Walker',BASE+120000)])));
 });
-test('saved data older than one day is not served indefinitely on failure',async()=>{
- const h=harness();await h.api.load(h.snapshot);h.advance(86400001);h.setFail(true);h.setMetaFail(true);
- const view=h.api.build(await h.api.load(h.snapshot));assert.equal(view.watch.state,'unavailable');assert.equal(view.trends.state,'unavailable');assert.equal(view.watch.fetchedAt,null);
+test('duplicate story IDs deduplicate, but separate reports for the same player are retained',()=>{
+ const h=harness(),feed=h.api.parseRSS(rss([item(),item(),item('2','Kenneth Walker',BASE-120000)]));assert.equal(feed.items.length,2);assert.equal(feed.items[0].name,feed.items[1].name);
+});
+test('RSS markup is reduced to plain text, entities decoded without executing HTML or fetching resources',()=>{
+ const h=harness(),feed=h.api.parseRSS(rss([item('1','Kenneth Walker',BASE-60000,{summary:'<p>Practice &amp; game news <img src="https://attacker.test/tracker" /></p>'})]));
+ assert.equal(feed.items[0].summary,'Practice & game news');assert.equal(h.calls.length,0);
+});
+test('stale league snapshots do not mark independent source reports stale',async()=>{
+ const h=harness();h.snapshot.stale=true;const view=h.api.build(await h.api.load(h.snapshot));assert.equal(view.league.stale,true);assert.equal(view.nfl.stale,false);
+});
+test('different weeks retain independent roster/metadata identities while sharing source news',async()=>{
+ const h=harness();let release;h.setGate(new Promise(resolve=>release=resolve));const first=h.api.load(h.snapshot),second=h.api.load({...h.snapshot,currentWeek:15});release();
+ const [a,b]=await Promise.all([first,second]);assert.equal(a.week,14);assert.equal(b.week,15);assert.notEqual(a.identity,b.identity);assert.equal(h.metaCalls.length,2);assert.equal(a.news,b.news);
+});
+test('last-good data expires after one day rather than becoming a permanent news archive',async()=>{
+ const h=harness(),old=await h.api.load(h.snapshot);h.advance(86400001);h.setNewsFail(true);h.setMetaFail(true);h.setRosterFail(true);
+ assert.equal(h.api.build(old).nfl.state,'unavailable');const view=h.api.build(await h.api.load(h.snapshot));assert.equal(view.nfl.state,'unavailable');assert.equal(view.nfl.fetchedAt,null);assert.equal(view.league.items.length,0);
+});
+test('declared oversized responses are rejected before download and streamed responses have a byte cap',async()=>{
+ const h=harness();let read=false;
+ h.context.fetch=async()=>({ok:true,headers:{get:()=>String(262145)},text:async()=>{read=true;return rss();}});
+ assert.equal(h.api.build(await h.api.load(null)).nfl.state,'unavailable');assert.equal(read,false);
+ const streamed=harness();let cancelled=false,released=false;
+ streamed.context.TextDecoder=TextDecoder;
+ streamed.context.fetch=async()=>({ok:true,headers:{get:()=>null},body:{getReader:()=>({read:async()=>({done:false,value:new Uint8Array(262145)}),cancel:async()=>{cancelled=true;},releaseLock:()=>{released=true;}})}});
+ assert.equal(streamed.api.build(await streamed.api.load(null)).nfl.state,'unavailable');assert.equal(cancelled,true);assert.equal(released,true);
+});
+test('bounded UTF-8 streams parse the same exact RSS report content',async()=>{
+ const h=harness(),chunks=[new TextEncoder().encode(rss())];h.context.TextDecoder=TextDecoder;
+ h.context.fetch=async()=>({ok:true,headers:{get:()=>null},body:{getReader:()=>({read:async()=>chunks.length?{done:false,value:chunks.shift()}:{done:true},releaseLock(){}})}});
+ const view=h.api.build(await h.api.load(null));assert.equal(view.nfl.state,'ready');assert.equal(view.nfl.items[0].summary,item().summary);
 });

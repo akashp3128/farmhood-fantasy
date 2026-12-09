@@ -314,6 +314,8 @@ function renderHome(){
   if(window.FarmhoodHomePlayerFeeds){
     const feedMount=el('div','home-player-feeds');app.appendChild(feedMount);
     homePlayerFeeds=window.FarmhoodHomePlayerFeeds.mount(feedMount);
+    // The NFL wire can load even while league ownership is unavailable.
+    homePlayerFeeds.update(null);
   }
 
   // ---- stat of the day ----
@@ -417,8 +419,9 @@ function mountHomeLive(node){
       });
       node.appendChild(actions);hasRendered=true;
     }catch(_err){
-      if(token!==request||hasRendered)return;
+      if(token!==request)return;
       if(homePlayerFeeds)homePlayerFeeds.update(null);
+      if(hasRendered)return;
       node.innerHTML='';node.appendChild(liveError('The 2026 feed could not connect. Historical records remain available.'));
     }
   };
