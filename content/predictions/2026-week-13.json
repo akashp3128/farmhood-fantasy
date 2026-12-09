@@ -209,5 +209,6 @@
   ],
   "grading": null,
   "lockedAt": "2026-12-04T22:25:20.683Z",
-  "lockReason": "Weekend Outlook captured after scoring began; it is immutable and ineligible for original-prediction receipts."
+  "lockReason": "Weekend Outlook captured after scoring began; it is immutable and ineligible for original-prediction receipts.",
+  "recapRecordedAt": "2026-12-09T01:14:47.291Z"
 }

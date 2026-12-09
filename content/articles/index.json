@@ -1,8 +1,38 @@
 {
   "schemaVersion": 1,
-  "featuredArticleId": "2026-week-13-late-preview",
-  "updatedAt": "2026-12-04T22:25:20.683Z",
+  "featuredArticleId": "2026-week-13-recap",
+  "updatedAt": "2026-12-09T01:14:47.291Z",
   "articles": [
+    {
+      "articleId": "2026-week-13-recap",
+      "path": "content/articles/2026/week-13-recap.json",
+      "type": "week_recap",
+      "edition": "Postgame Edition",
+      "season": 2026,
+      "week": 13,
+      "status": "published",
+      "title": "Week 13 Recap: cuch Escapes by 0.90 While the Rest of the League Supplies Evidence",
+      "dek": "Six finals, one near-heist, and pgorny’s lineup filing a formal complaint against itself.",
+      "publishedAt": "2026-12-09T01:14:47.291Z",
+      "dataAsOf": "2026-12-09T01:14:47.291Z",
+      "forecastContext": {
+        "mode": "late_outlook_baseline",
+        "capturedAt": "2026-12-04T22:25:20.683Z",
+        "sourceSnapshotId": "farmhood-2026-week-13-live-fc66338b2ea4a61d",
+        "knownScoringIncluded": true,
+        "receiptEligible": false
+      },
+      "storylines": [
+        "The late outlook stays in the archive, not the receipt book",
+        "Listed Questionable, decisively productive",
+        "The closest game belonged to the commissioner"
+      ],
+      "tags": [
+        "Recap",
+        "Week 13",
+        "Lineup Watch"
+      ]
+    },
     {
       "articleId": "2026-week-13-late-preview",
       "path": "content/articles/2026/week-13-late-preview.json",

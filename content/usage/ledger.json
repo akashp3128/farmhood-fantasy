@@ -1,17 +1,44 @@
 {
   "schemaVersion": 1,
   "pricingAsOf": "2026-11-10",
-  "updatedAt": "2026-12-04T22:25:20.683Z",
+  "updatedAt": "2026-12-09T01:14:47.291Z",
   "totals": {
-    "requests": 15,
-    "inputTokens": 98504,
+    "requests": 16,
+    "inputTokens": 106347,
     "cachedInputTokens": 0,
     "cacheWriteInputTokens": 0,
-    "outputTokens": 28769,
-    "totalTokens": 127273,
-    "estimatedCostUsd": 0.542236
+    "outputTokens": 30733,
+    "totalTokens": 137080,
+    "estimatedCostUsd": 0.58149
   },
   "entries": [
+    {
+      "id": "resp_0d1884bde1eea1a1016b18ab895bb887d28ab44dcd92e678d9",
+      "articleId": "2026-week-13-recap",
+      "type": "week_recap",
+      "season": 2026,
+      "week": 13,
+      "generatedAt": "2026-12-09T01:14:47.291Z",
+      "model": "gpt-5.6-terra",
+      "outcome": "draft_created",
+      "inputTokens": 7843,
+      "cachedInputTokens": 0,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 1964,
+      "reasoningTokens": 0,
+      "totalTokens": 9807,
+      "estimatedCostUsd": 0.039254,
+      "pricingAsOf": "2026-11-10",
+      "preflight": {
+        "requestCharacters": 27283,
+        "localInputTokenEstimate": 8044,
+        "exactInputTokens": 7843,
+        "maxOutputTokens": 2600,
+        "maximumEstimatedCostUsd": 0.050807,
+        "configuredCostLimitUsd": 0.07,
+        "policyMaximumCostUsd": 0.07
+      }
+    },
     {
       "id": "resp_099cceedccebaff6016b133dd1b1c887d1afed8be70ee68237",
       "articleId": "2026-week-13-late-preview",

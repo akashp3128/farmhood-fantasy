@@ -1,0 +1,649 @@
+{
+  "schemaVersion": 1,
+  "articleId": "2026-week-13-recap",
+  "type": "week_recap",
+  "season": 2026,
+  "week": 13,
+  "status": "published",
+  "edition": "Postgame Edition",
+  "title": "Week 13 Recap: cuch Escapes by 0.90 While the Rest of the League Supplies Evidence",
+  "dek": "Six finals, one near-heist, and pgorny’s lineup filing a formal complaint against itself.",
+  "byline": "Farmhood Intelligence Desk",
+  "publishedAt": "2026-12-09T01:14:47.291Z",
+  "updatedAt": "2026-12-09T01:14:47.291Z",
+  "dataAsOf": "2026-12-09T01:14:47.291Z",
+  "tone": "spicy",
+  "lead": {
+    "body": [
+      "Week 13 is final, and cuch survived turi70 113.88-112.98 in the kind of 0.90-point finish that turns lineup pages into crime scenes.",
+      "Blumbo edged maco71 97.32-93.44, martinch94 routed pgorny 103.76-57.30, and akaaashh posted 125.20 in a 14.74-point win over jwislek_20.",
+      "There was no original pregame prediction to grade. The late Weekend Outlook was captured after scoring began and was not receipt-eligible."
+    ],
+    "pullQuote": "“cuch won by 0.90 points, which is less a victory lap than a successful evacuation.”",
+    "keyStat": {
+      "label": "Narrowest final",
+      "value": "0.90 points",
+      "note": "cuch 113.88, turi70 112.98."
+    }
+  },
+  "matchups": [
+    {
+      "matchupId": 1,
+      "managerA": "Blumbo",
+      "managerB": "maco71",
+      "receiptEligible": false,
+      "outlookCurrentScoreA": 17.5,
+      "outlookCurrentScoreB": 12.24,
+      "remainingProjectionA": 103.78,
+      "remainingProjectionB": 88.59,
+      "forecastScoreA": 121.28,
+      "forecastScoreB": 100.83,
+      "forecastWinner": "Blumbo",
+      "forecastProbability": 0.757,
+      "startedAtCapture": true,
+      "lockedStarterCount": 3,
+      "forecastStatus": "complete",
+      "missingProjectionPlayers": [],
+      "missingGameStatusPlayers": [],
+      "currentScoreA": 97.32,
+      "currentScoreB": 93.44,
+      "finalScoreA": 97.32,
+      "finalScoreB": 93.44,
+      "winner": "Blumbo",
+      "headline": "Blumbo 97.32, maco71 93.44: The points king gets nicked",
+      "analysis": "Blumbo held off maco71 by 3.88, with Kenneth Walker III scoring 17.5 and KC Concepcion Jr. adding 15.9. maco71 got 27.4 from Rome Odunze and 14 from Will Reichard, but Kyren Williams’ 2 points left too much unpaid rent.",
+      "keyPlayer": "Rome Odunze",
+      "keyPlayerId": "11620",
+      "upsetPath": "",
+      "historyNote": "maco71 set the league single-season scoring record in 2025 but remains without a championship.",
+      "injuryWatch": [
+        "Matthew Stafford — listed Questionable",
+        "Kyren Williams — listed Questionable",
+        "Quinshon Judkins — listed Questionable"
+      ],
+      "suggestedSwaps": [],
+      "factIds": [
+        "2026:w13:m1:final-score:Blumbo",
+        "2026:w13:m1:final-score:maco71",
+        "2026:w13:m1:starter-scoring",
+        "points:2025:maco71",
+        "titles:maco71"
+      ]
+    },
+    {
+      "matchupId": 2,
+      "managerA": "martinch94",
+      "managerB": "pgorny",
+      "receiptEligible": false,
+      "outlookCurrentScoreA": 4.8,
+      "outlookCurrentScoreB": 0,
+      "remainingProjectionA": 88.04,
+      "remainingProjectionB": 98.07,
+      "forecastScoreA": 92.84,
+      "forecastScoreB": 98.07,
+      "forecastWinner": "pgorny",
+      "forecastProbability": 0.5721,
+      "startedAtCapture": true,
+      "lockedStarterCount": 1,
+      "forecastStatus": "complete",
+      "missingProjectionPlayers": [],
+      "missingGameStatusPlayers": [],
+      "currentScoreA": 103.76,
+      "currentScoreB": 57.3,
+      "finalScoreA": 103.76,
+      "finalScoreB": 57.3,
+      "winner": "martinch94",
+      "headline": "martinch94 103.76, pgorny 57.30: A title-holder sends a memo",
+      "analysis": "The reigning champion got 25.5 from Zach Charbonnet and 21.16 from Caleb Williams to flatten pgorny by 46.46. pgorny received 0.4 from listed-out Jayden Daniels; that is not a quarterback performance so much as an automated reply.",
+      "keyPlayer": "Zach Charbonnet",
+      "keyPlayerId": "9753",
+      "upsetPath": "",
+      "historyNote": "martinch94 is a three-time champion and the reigning 2025 champion; pgorny won consecutive titles in 2022 and 2023.",
+      "injuryWatch": [
+        "Caleb Williams — listed Questionable",
+        "Rico Dowdle — listed Out",
+        "Jayden Daniels — listed Out",
+        "Jameson Williams — listed Questionable"
+      ],
+      "suggestedSwaps": [],
+      "factIds": [
+        "2026:w13:m2:final-score:martinch94",
+        "2026:w13:m2:final-score:pgorny",
+        "2026:w13:m2:starter-scoring",
+        "champion:2020",
+        "champion:2021",
+        "champion:2025"
+      ]
+    },
+    {
+      "matchupId": 3,
+      "managerA": "Archibaldo",
+      "managerB": "sidjunlee",
+      "receiptEligible": false,
+      "outlookCurrentScoreA": 0,
+      "outlookCurrentScoreB": 19,
+      "remainingProjectionA": 107.09,
+      "remainingProjectionB": 91.33,
+      "forecastScoreA": 107.09,
+      "forecastScoreB": 110.33,
+      "forecastWinner": "sidjunlee",
+      "forecastProbability": 0.5449,
+      "startedAtCapture": true,
+      "lockedStarterCount": 2,
+      "forecastStatus": "complete",
+      "missingProjectionPlayers": [],
+      "missingGameStatusPlayers": [],
+      "currentScoreA": 99.82,
+      "currentScoreB": 116.92,
+      "finalScoreA": 99.82,
+      "finalScoreB": 116.92,
+      "winner": "sidjunlee",
+      "headline": "sidjunlee 116.92, Archibaldo 99.82: Purdy provides the separation",
+      "analysis": "sidjunlee rode Brock Purdy’s 29.32 to a 17.10-point win. Archibaldo got 18.4 from CeeDee Lamb, who was listed Questionable, but Dak Prescott’s 7.82 and Ollie Gordon II’s 4.6 made the climb too steep.",
+      "keyPlayer": "Brock Purdy",
+      "keyPlayerId": "8183",
+      "upsetPath": "",
+      "historyNote": "Archibaldo has long been treated harshly by the all-time expected-wins ledger.",
+      "injuryWatch": [
+        "Ollie Gordon II — listed Questionable",
+        "CeeDee Lamb — listed Questionable"
+      ],
+      "suggestedSwaps": [],
+      "factIds": [
+        "2026:w13:m3:final-score:Archibaldo",
+        "2026:w13:m3:final-score:sidjunlee",
+        "2026:w13:m3:starter-scoring",
+        "alltime:luck:Archibaldo"
+      ]
+    },
+    {
+      "matchupId": 4,
+      "managerA": "akaaashh",
+      "managerB": "jwislek_20",
+      "receiptEligible": false,
+      "outlookCurrentScoreA": 10,
+      "outlookCurrentScoreB": 17.1,
+      "remainingProjectionA": 106.36,
+      "remainingProjectionB": 90.8,
+      "forecastScoreA": 116.36,
+      "forecastScoreB": 107.9,
+      "forecastWinner": "akaaashh",
+      "forecastProbability": 0.6154,
+      "startedAtCapture": true,
+      "lockedStarterCount": 3,
+      "forecastStatus": "complete",
+      "missingProjectionPlayers": [],
+      "missingGameStatusPlayers": [],
+      "currentScoreA": 125.2,
+      "currentScoreB": 110.46,
+      "finalScoreA": 125.2,
+      "finalScoreB": 110.46,
+      "winner": "akaaashh",
+      "headline": "akaaashh 125.20, jwislek_20 110.46: Tate detonates",
+      "analysis": "akaaashh’s 125.20 was powered by Carnell Tate’s 27.7, Christian McCaffrey’s 22.3 and Keenan Allen’s 19.4; Allen was listed Questionable. jwislek_20 got 23.76 from Jordan Love and 23.2 from Ja’Marr Chase, but Chris Olave’s 1.4 was a brutal little pothole.",
+      "keyPlayer": "Carnell Tate",
+      "keyPlayerId": "13279",
+      "upsetPath": "",
+      "historyNote": "jwislek_20 won the 2024 title and posted the best 2025 regular-season record.",
+      "injuryWatch": [
+        "Keenan Allen — listed Questionable"
+      ],
+      "suggestedSwaps": [],
+      "factIds": [
+        "2026:w13:m4:final-score:akaaashh",
+        "2026:w13:m4:final-score:jwislek_20",
+        "2026:w13:m4:starter-scoring",
+        "champion:2024",
+        "record:2025:jwislek_20"
+      ]
+    },
+    {
+      "matchupId": 5,
+      "managerA": "Siccboi",
+      "managerB": "vpitello34",
+      "receiptEligible": false,
+      "outlookCurrentScoreA": 7.2,
+      "outlookCurrentScoreB": 4.9,
+      "remainingProjectionA": 117.64,
+      "remainingProjectionB": 102.67,
+      "forecastScoreA": 124.84,
+      "forecastScoreB": 107.57,
+      "forecastWinner": "Siccboi",
+      "forecastProbability": 0.723,
+      "startedAtCapture": true,
+      "lockedStarterCount": 2,
+      "forecastStatus": "complete",
+      "missingProjectionPlayers": [],
+      "missingGameStatusPlayers": [],
+      "currentScoreA": 114.32,
+      "currentScoreB": 87.08,
+      "finalScoreA": 114.32,
+      "finalScoreB": 87.08,
+      "winner": "Siccboi",
+      "headline": "Siccboi 114.32, vpitello34 87.08: No debate, just paperwork",
+      "analysis": "Siccboi won by 27.24 behind Bucky Irving’s 19.3 and Drake London’s 18.8; London was listed Questionable. vpitello34 got 21.68 from Josh Allen and 21 from Jahmyr Gibbs, but George Pickens’ 3.8 and Jordan Addison’s 4.1 left the comeback in the group-chat drafts.",
+      "keyPlayer": "Josh Allen",
+      "keyPlayerId": "4984",
+      "upsetPath": "",
+      "historyNote": "vpitello34 owns the best active-manager career win percentage and won the 2016 title.",
+      "injuryWatch": [
+        "Drake London — listed Questionable",
+        "Jahmyr Gibbs — listed Questionable",
+        "Jordan Addison — listed Questionable"
+      ],
+      "suggestedSwaps": [],
+      "factIds": [
+        "2026:w13:m5:final-score:Siccboi",
+        "2026:w13:m5:final-score:vpitello34",
+        "2026:w13:m5:starter-scoring",
+        "alltime:winpct:vpitello34",
+        "champion:2016"
+      ]
+    },
+    {
+      "matchupId": 6,
+      "managerA": "cuch",
+      "managerB": "turi70",
+      "receiptEligible": false,
+      "outlookCurrentScoreA": 0,
+      "outlookCurrentScoreB": 0,
+      "remainingProjectionA": null,
+      "remainingProjectionB": 112.62,
+      "forecastScoreA": null,
+      "forecastScoreB": 112.62,
+      "forecastWinner": null,
+      "forecastProbability": null,
+      "startedAtCapture": false,
+      "lockedStarterCount": 0,
+      "forecastStatus": "incomplete",
+      "missingProjectionPlayers": [
+        {
+          "id": "BAL",
+          "name": "Player BAL",
+          "slot": "DEF",
+          "position": "DEF",
+          "injuryStatus": null,
+          "manager": "cuch",
+          "side": "A"
+        }
+      ],
+      "missingGameStatusPlayers": [
+        {
+          "id": "BAL",
+          "name": "Player BAL",
+          "slot": "DEF",
+          "position": "DEF",
+          "injuryStatus": null,
+          "manager": "cuch",
+          "side": "A"
+        }
+      ],
+      "currentScoreA": 113.88,
+      "currentScoreB": 112.98,
+      "finalScoreA": 113.88,
+      "finalScoreB": 112.98,
+      "winner": "cuch",
+      "headline": "cuch 113.88, turi70 112.98: Commissioner survives the decimal tribunal",
+      "analysis": "cuch escaped by 0.90 despite Jaxon Smith-Njigba scoring 4.2. Kirk Cousins posted 21.68 and Matthew Golden, listed Questionable, supplied 22.6. turi70 nearly stole it with 34.4 from Justin Jefferson and 23.3 from Saquon Barkley.",
+      "keyPlayer": "Justin Jefferson",
+      "keyPlayerId": "6794",
+      "upsetPath": "",
+      "historyNote": "turi70 finished 2-12 in 2025.",
+      "injuryWatch": [
+        "Javonte Williams — listed Questionable",
+        "Matthew Golden — listed Questionable",
+        "DeMario Douglas — listed Questionable"
+      ],
+      "suggestedSwaps": [],
+      "factIds": [
+        "2026:w13:m6:final-score:cuch",
+        "2026:w13:m6:final-score:turi70",
+        "2026:w13:m6:starter-scoring",
+        "role:commissioner",
+        "record:2025:turi70"
+      ]
+    }
+  ],
+  "storylines": [
+    {
+      "title": "The late outlook stays in the archive, not the receipt book",
+      "body": "No original pregame forecast was published for Week 13. The late Weekend Outlook arrived after scoring began, was not receipt-eligible, and is not being graded here.",
+      "subjects": [
+        "Blumbo",
+        "maco71"
+      ],
+      "factIds": [
+        "2026:w13:m1:final-score:Blumbo",
+        "2026:w13:m1:final-score:maco71"
+      ]
+    },
+    {
+      "title": "Listed Questionable, decisively productive",
+      "body": "akaaashh got 19.4 from Keenan Allen, Siccboi got 18.8 from Drake London, and cuch got 22.6 from Matthew Golden. All were listed Questionable as of the supplied snapshot; fantasy managers may now resume pretending they were calm.",
+      "subjects": [
+        "akaaashh",
+        "Siccboi",
+        "cuch"
+      ],
+      "factIds": [
+        "2026:w13:m4:starter-scoring",
+        "2026:w13:m5:starter-scoring",
+        "2026:w13:m6:starter-scoring"
+      ]
+    },
+    {
+      "title": "The closest game belonged to the commissioner",
+      "body": "cuch’s 113.88-112.98 win over turi70 was the week’s narrowest finish. That margin is one decimal place away from an all-night transaction-history investigation.",
+      "subjects": [
+        "cuch",
+        "turi70"
+      ],
+      "factIds": [
+        "2026:w13:m6:final-score:cuch",
+        "2026:w13:m6:final-score:turi70"
+      ]
+    }
+  ],
+  "awards": [
+    {
+      "title": "Decimal Point Survivor",
+      "recipient": "cuch",
+      "body": "Won 113.88-112.98, the week’s narrowest final, while Jaxon Smith-Njigba managed 4.2. The commissioner’s office remains open, somehow.",
+      "factIds": [
+        "2026:w13:m6:final-score:cuch",
+        "2026:w13:m6:final-score:turi70",
+        "2026:w13:m6:starter-scoring",
+        "role:commissioner"
+      ]
+    },
+    {
+      "title": "Explosion of the Week",
+      "recipient": "akaaashh",
+      "body": "Carnell Tate scored 27.7 as akaaashh posted 125.20, the highest score among the supplied Week 13 finals.",
+      "factIds": [
+        "2026:w13:m4:final-score:akaaashh",
+        "2026:w13:m4:starter-scoring"
+      ]
+    },
+    {
+      "title": "The ‘Please Explain’ Award",
+      "recipient": "pgorny",
+      "body": "A 57.30-point finish included 0.4 from listed-out Jayden Daniels. Even consecutive champions have weeks when the lineup looks like it was assembled during airport Wi-Fi.",
+      "factIds": [
+        "2026:w13:m2:final-score:pgorny",
+        "2026:w13:m2:starter-scoring",
+        "champion:2022",
+        "champion:2023"
+      ]
+    }
+  ],
+  "receipts": null,
+  "forecastContext": {
+    "mode": "late_outlook_baseline",
+    "capturedAt": "2026-12-04T22:25:20.683Z",
+    "sourceSnapshotId": "farmhood-2026-week-13-live-fc66338b2ea4a61d",
+    "knownScoringIncluded": true,
+    "receiptEligible": false
+  },
+  "lineupSnapshot": {
+    "capturedAt": "2026-12-09T01:14:47.291Z",
+    "teams": [
+      {
+        "name": "Blumbo",
+        "rosterId": 1,
+        "starterIds": [
+          "9758",
+          "8138",
+          "8151",
+          "13394",
+          "13298",
+          "5844",
+          "10219",
+          "13345",
+          "3451",
+          "SF"
+        ],
+        "lineupHash": "9758.8138.8151.13394.13298.5844.10219.13345.3451.SF",
+        "projection": 97.32
+      },
+      {
+        "name": "akaaashh",
+        "rosterId": 2,
+        "starterIds": [
+          "11557",
+          "4034",
+          "7611",
+          "11632",
+          "11646",
+          "8131",
+          "13279",
+          "1479",
+          "1264",
+          "NE"
+        ],
+        "lineupHash": "11557.4034.7611.11632.11646.8131.13279.1479.1264.NE",
+        "projection": 125.2
+      },
+      {
+        "name": "Archibaldo",
+        "rosterId": 3,
+        "starterIds": [
+          "3294",
+          "12495",
+          "12507",
+          "6786",
+          "7525",
+          "7600",
+          "12533",
+          "7543",
+          "1945",
+          "DEN"
+        ],
+        "lineupHash": "3294.12495.12507.6786.7525.7600.12533.7543.1945.DEN",
+        "projection": 99.82
+      },
+      {
+        "name": "jwislek_20",
+        "rosterId": 4,
+        "starterIds": [
+          "6804",
+          "8408",
+          "8132",
+          "7564",
+          "8144",
+          "8210",
+          "9500",
+          "13337",
+          "11533",
+          "BUF"
+        ],
+        "lineupHash": "6804.8408.8132.7564.8144.8210.9500.13337.11533.BUF",
+        "projection": 110.46
+      },
+      {
+        "name": "cuch",
+        "rosterId": 5,
+        "starterIds": [
+          "1166",
+          "7588",
+          "5967",
+          "12501",
+          "12519",
+          "4217",
+          "9488",
+          "4199",
+          "7839",
+          "DET"
+        ],
+        "lineupHash": "1166.7588.5967.12501.12519.4217.9488.4199.7839.DET",
+        "projection": 113.88
+      },
+      {
+        "name": "martinch94",
+        "rosterId": 6,
+        "starterIds": [
+          "11560",
+          "9224",
+          "9753",
+          "12718",
+          "12526",
+          "12502",
+          "7021",
+          "12534",
+          "7042",
+          "TB"
+        ],
+        "lineupHash": "11560.9224.9753.12718.12526.12502.7021.12534.7042.TB",
+        "projection": 103.76
+      },
+      {
+        "name": "turi70",
+        "rosterId": 7,
+        "starterIds": [
+          "4943",
+          "6790",
+          "4866",
+          "8167",
+          "6794",
+          "4993",
+          "8121",
+          "9501",
+          "11539",
+          "MIN"
+        ],
+        "lineupHash": "4943.6790.4866.8167.6794.4993.8121.9501.11539.MIN",
+        "projection": 112.98
+      },
+      {
+        "name": "Siccboi",
+        "rosterId": 8,
+        "starterIds": [
+          "3163",
+          "11584",
+          "7594",
+          "10229",
+          "8112",
+          "12506",
+          "2449",
+          "2216",
+          "13968",
+          "PHI"
+        ],
+        "lineupHash": "3163.11584.7594.10229.8112.12506.2449.2216.13968.PHI",
+        "projection": 114.32
+      },
+      {
+        "name": "maco71",
+        "rosterId": 9,
+        "starterIds": [
+          "421",
+          "9509",
+          "8150",
+          "4983",
+          "7569",
+          "9484",
+          "12512",
+          "11620",
+          "11792",
+          "PIT"
+        ],
+        "lineupHash": "421.9509.8150.4983.7569.9484.12512.11620.11792.PIT",
+        "projection": 93.44
+      },
+      {
+        "name": "pgorny",
+        "rosterId": 10,
+        "starterIds": [
+          "11566",
+          "5850",
+          "4663",
+          "12514",
+          "8148",
+          "10859",
+          "5947",
+          "11583",
+          "11786",
+          "GB"
+        ],
+        "lineupHash": "11566.5850.4663.12514.8148.10859.5947.11583.11786.GB",
+        "projection": 57.3
+      },
+      {
+        "name": "sidjunlee",
+        "rosterId": 11,
+        "starterIds": [
+          "8183",
+          "11586",
+          "8228",
+          "7547",
+          "5846",
+          "8130",
+          "11635",
+          "11783",
+          "2020",
+          "KC"
+        ],
+        "lineupHash": "8183.11586.8228.7547.5846.8130.11635.11783.2020.KC",
+        "projection": 116.92
+      },
+      {
+        "name": "vpitello34",
+        "rosterId": 12,
+        "starterIds": [
+          "4984",
+          "9221",
+          "5892",
+          "8137",
+          "7526",
+          "1466",
+          "9756",
+          "13294",
+          "6650",
+          "CIN"
+        ],
+        "lineupHash": "4984.9221.5892.8137.7526.1466.9756.13294.6650.CIN",
+        "projection": 87.08
+      }
+    ]
+  },
+  "source": {
+    "snapshotId": "farmhood-2026-week-13-final-e1e8485a476c8944",
+    "predictionId": "farmhood-2026-week-13-late",
+    "predictionKind": "late_forecast",
+    "dataAsOf": "2026-12-09T01:14:47.291Z",
+    "promptVersion": "farmhood-press-v3-late-outlook",
+    "model": "gpt-5.6-terra",
+    "responseId": "resp_0d1884bde1eea1a1016b18ab895bb887d28ab44dcd92e678d9",
+    "usage": {
+      "inputTokens": 7843,
+      "cachedInputTokens": 0,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 1964,
+      "reasoningTokens": 0,
+      "totalTokens": 9807,
+      "estimatedCostUsd": 0.039254,
+      "pricingAsOf": "2026-11-10",
+      "preflight": {
+        "requestCharacters": 27283,
+        "localInputTokenEstimate": 8044,
+        "exactInputTokens": 7843,
+        "maxOutputTokens": 2600,
+        "maximumEstimatedCostUsd": 0.050807,
+        "configuredCostLimitUsd": 0.07,
+        "policyMaximumCostUsd": 0.07
+      },
+      "model": "gpt-5.6-terra"
+    }
+  },
+  "factCheck": {
+    "status": "passed",
+    "snapshotId": "farmhood-2026-week-13-final-e1e8485a476c8944",
+    "projectionCoverage": 1,
+    "matchupsReconciled": 6
+  },
+  "tags": [
+    "Recap",
+    "Week 13",
+    "Lineup Watch"
+  ]
+}
