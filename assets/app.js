@@ -270,7 +270,7 @@ function liveError(message){
 }
 
 /* ---------- HOME ---------- */
-let homeAnnouncement=null;
+let homeAnnouncement=null,homePlayerFeeds=null;
 function renderHome(){
   const m=L.meta, app=$('#app');
   if(window.FarmhoodAnnouncements)homeAnnouncement=window.FarmhoodAnnouncements.mount(app);
@@ -309,6 +309,13 @@ function renderHome(){
     const liveMount=el('section','live-home');
     liveMount.appendChild(liveLoading('Loading the 2026 season…'));app.appendChild(liveMount);
     mountHomeLive(liveMount);
+  }
+  // One stable feed controller: live refreshes preserve filters and open panels.
+  if(window.FarmhoodHomePlayerFeeds){
+    const feedMount=el('div','home-player-feeds');app.appendChild(feedMount);
+    homePlayerFeeds=window.FarmhoodHomePlayerFeeds.mount(feedMount);
+    // The NFL wire can load even while league ownership is unavailable.
+    homePlayerFeeds.update(null);
   }
 
   // ---- stat of the day ----
@@ -380,6 +387,7 @@ function mountHomeLive(node){
       const snapshot=await window.FarmhoodLive.load({force:!!force});
       if(token!==request)return;
       if(homeAnnouncement)homeAnnouncement.update(snapshot);
+      if(homePlayerFeeds)homePlayerFeeds.update(snapshot);
       const phase=window.FarmhoodLive.phase(snapshot);
       const standings=window.FarmhoodLive.standings(snapshot);
       const officialGames=Math.max(0,...standings.map(row=>row.games));
@@ -411,7 +419,9 @@ function mountHomeLive(node){
       });
       node.appendChild(actions);hasRendered=true;
     }catch(_err){
-      if(token!==request||hasRendered)return;
+      if(token!==request)return;
+      if(homePlayerFeeds)homePlayerFeeds.update(null);
+      if(hasRendered)return;
       node.innerHTML='';node.appendChild(liveError('The 2026 feed could not connect. Historical records remain available.'));
     }
   };
