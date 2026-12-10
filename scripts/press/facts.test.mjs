@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { lateFactsFixture, buildLateFactsFixture } from '../../tests/helpers/press-outlook.mjs';
 import { assertLateOutlookCoverage, lateOutlookCoverage } from './facts.mjs';
+import { postseasonFactsFixture } from '../../tests/helpers/press-postseason.mjs';
 
 test('one unknown starter publishes five safe matchups without changing official positive or zero scores', async () => {
   const { snapshot, prediction } = await buildLateFactsFixture();
@@ -132,4 +133,75 @@ test('building partial late facts does not mutate injected source fixtures', asy
   assert.deepEqual({ base: fixture.base, playerFeed: fixture.playerFeed, league: fixture.league }, before);
   assert.deepEqual(first.snapshot, second.snapshot);
   assert.deepEqual(first.prediction, second.prediction);
+});
+
+test('postseason facts cover verified weekly pairs, not bye lineups or bracket match IDs', async () => {
+  const unknown = [1, 2, 7, 8].flatMap((id) => Array.from({ length: 10 }, (_, index) => `${id}:${index}`));
+  const fixture = postseasonFactsFixture({ unknown });
+  const { snapshot, prediction } = await fixture.buildFacts();
+  assert.equal(snapshot.matchups.length, 4);
+  assert.equal(snapshot.teams.length, 8);
+  assert.deepEqual(snapshot.postseason.byes, [1, 2, 7, 8]);
+  assert.deepEqual(snapshot.postseason.idleRosterIds, []);
+  assert.equal(snapshot.validation.occupiedStarterSlots, 80);
+  assert.equal(snapshot.validation.gameStatusCoverage, 1);
+  assert.equal(snapshot.validation.forecastMatchupCoverage, 1);
+  const first = snapshot.matchups[0];
+  assert.equal(first.matchupId, 21);
+  assert.equal(first.bracketMatchId, 1);
+  assert.equal(first.rosterIdA, 6, 'capsule orientation follows verified bracket participants');
+  assert.equal(first.rosterIdB, 3);
+  assert.equal(first.currentScoreA, 15);
+  assert.equal(first.currentScoreB, 0, 'an official zero remains zero');
+  assert.equal(first.label, 'First Round');
+  assert.equal(snapshot.matchups[2].bracket, 'consolation');
+  assert.equal(prediction.predictions.length, 4);
+  assert.equal(prediction.predictions[0].rosterIdA, 6);
+  assert.deepEqual(snapshot.postseason.proof.rows.map((row) => row.points), fixture.input.rows.map((row) => row.points));
+});
+
+test('semifinal and championship facts retain actual placement games without inventing idle opponents', async () => {
+  for (const [week, count, teams] of [[16, 6, 12], [17, 4, 8]]) {
+    const { snapshot } = await postseasonFactsFixture({ week, phase: 'final' }).buildFacts();
+    assert.equal(snapshot.phase.key, 'final');
+    assert.equal(snapshot.matchups.length, count);
+    assert.equal(snapshot.teams.length, teams);
+    assert.equal(snapshot.postseason.settlementProof.weekFinal, true);
+    assert.ok(snapshot.matchups.every((row) => row.settled && row.advancingManager));
+    assert.ok(snapshot.matchups.filter((row) => row.bracket === 'consolation').every((row) => row.officialWinner === null));
+    if (week === 17) {
+      assert.deepEqual(snapshot.postseason.idleRosterIds, [3, 5, 9, 11]);
+      assert.deepEqual(snapshot.matchups.map((row) => row.label), ['Championship', 'Third Place', 'Consolation Final', 'Consolation Third Place']);
+    }
+  }
+});
+
+test('postseason final facts do not require projection coverage', async () => {
+  const fixture = postseasonFactsFixture({ phase: 'final', mutate: ({ playerFeed }) => Object.values(playerFeed.players).forEach((player) => { player.projection = null; }) });
+  const { snapshot } = await fixture.buildFacts();
+  assert.equal(snapshot.phase.key, 'final');
+  assert.equal(snapshot.validation.projectionCoverage, 0);
+  assert.equal(snapshot.matchups.length, 4);
+});
+
+test('postseason missing scores, malformed pairs, premature brackets and conflicting final markers fail closed', async () => {
+  const mutations = [
+    ({ base }) => { base.matchups.find((row) => row.rosterId === 6).points = null; },
+    ({ base }) => { base.matchups.find((row) => row.rosterId === 6).matchupId = 999; },
+    ({ base }) => { base.currentWeek = 12; },
+    ({ base }) => { base.lastScoredWeek = 15; },
+    ({ base }) => { base.playoffSettings.playoff_round_type = 1; },
+    ({ input }) => { input.source.fresh = false; }
+  ];
+  for (const mutate of mutations) await assert.rejects(postseasonFactsFixture({ mutate }).buildFacts(), /Postseason facts are not verified|future Sleeper week/);
+});
+
+test('the unchanged 80 percent gate blocks one incomplete matchup out of four', async () => {
+  await assert.rejects(postseasonFactsFixture({ unknown: ['6:2'] }).buildFacts(), /Complete matchup coverage 75% is below the 80% late-outlook gate/);
+});
+
+test('cached postseason projections block forecasts but not settled final recaps', async () => {
+  const stale = ({ playerFeed }) => { playerFeed.source = 'cache'; playerFeed.stale = true; };
+  for (const phase of ['scheduled', 'live']) await assert.rejects(postseasonFactsFixture({ phase, mutate: stale }).buildFacts(), /fresh successful player feed/);
+  assert.equal((await postseasonFactsFixture({ phase: 'final', mutate: stale }).buildFacts()).snapshot.phase.key, 'final');
 });

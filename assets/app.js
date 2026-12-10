@@ -1013,12 +1013,19 @@ function mountLiveMatchups(node,archive){
     if(hasRendered)node.setAttribute('aria-busy','true');
     try{
       const snapshot=await window.FarmhoodLive.load({force:!!force});
-      if(selectedWeek==null||selectedWeek<1||selectedWeek>snapshot.regularSeasonWeeks)selectedWeek=snapshot.currentWeek;
-      const rows=selectedWeek===snapshot.currentWeek?snapshot.matchups:await window.FarmhoodLive.loadWeek(selectedWeek);
-      const players=await window.FarmhoodLive.loadPlayers(snapshot,selectedWeek);
+      const limit=fantasyWeekLimit(snapshot),latest=Math.min(snapshot.currentWeek,limit);
+      if(selectedWeek==null||selectedWeek<1||selectedWeek>limit)selectedWeek=latest;
+      const isPostseason=selectedWeek>snapshot.regularSeasonWeeks,preliminary=isPostseason&&snapshot.currentWeek<=snapshot.regularSeasonWeeks;
+      const rows=preliminary?[]:selectedWeek===snapshot.currentWeek?snapshot.matchups:await window.FarmhoodLive.loadWeek(selectedWeek);
+      let postseason=isPostseason&&typeof window.FarmhoodLive.loadPostseason==='function'
+        ?await window.FarmhoodLive.loadPostseason(snapshot,{week:selectedWeek,rows,force:!!force}):null;
+      const players=isPostseason&&(!postseason||!postseason.eligible)
+        ?{players:{},games:{},source:'not_required',stale:false}
+        :await window.FarmhoodLive.loadPlayers(snapshot,selectedWeek);
+      if(postseason&&postseason.eligible&&postseason.phase.key!=='final')postseason=await window.FarmhoodLive.loadPostseason(snapshot,{week:selectedWeek,rows,players});
       if(token!==request)return;
       renderLiveMatchups(node,snapshot,selectedWeek,rows,players,openMatchups,
-        week=>{selectedWeek=week;if(typeof history!=='undefined')history.replaceState(null,'',`#week-${week}`);update(false);},()=>update(true));
+        week=>{selectedWeek=week;if(typeof history!=='undefined')history.replaceState(null,'',`#week-${week}`);update(false);},()=>update(true),postseason);
       node.setAttribute('aria-busy','false');
       hasRendered=true;
     }catch(_err){
@@ -1033,7 +1040,30 @@ function mountLiveMatchups(node,archive){
   startLivePolling(()=>update(true));
 }
 
-function renderLiveMatchups(node,snapshot,selectedWeek,rows,playerFeed,openMatchups,onSelect,onRefresh){
+function fantasyWeekLimit(snapshot){
+  const helper=window.FarmhoodPostseasonModel,format=helper&&helper.format(snapshot);
+  return format&&format.supported?format.endWeek:Math.max(snapshot.regularSeasonWeeks,Math.min(18,snapshot.currentWeek));
+}
+
+function matchupPostseasonContext(snapshot,week,rows,input){
+  const view=window.FarmhoodPostseasonView;
+  if(!view)return null;
+  const verified=view.verified(input);
+  if(String(verified.leagueId)!==String(snapshot.leagueId)||verified.season!==snapshot.season||verified.week!==week)return null;
+  const proofRows=verified.proof&&verified.proof.rows;
+  if(verified.eligible){
+    if(!Array.isArray(rows)||!Array.isArray(proofRows)||rows.length!==proofRows.length)return null;
+    const seen=new Set();
+    for(const row of rows){
+      const expected=proofRows.find(item=>item.rosterId===row.rosterId);
+      if(!expected||seen.has(row.rosterId)||row.matchupId!==expected.matchupId||row.points!==expected.points)return null;
+      seen.add(row.rosterId);
+    }
+  }
+  return verified;
+}
+
+function renderLiveMatchups(node,snapshot,selectedWeek,rows,playerFeed,openMatchups,onSelect,onRefresh,postseason){
   const focusedControl=liveFocusKey(node);
   const focused=document.activeElement&&node.contains(document.activeElement)&&document.activeElement.closest&&document.activeElement.closest('.matchup-detail');
   const focusedKey=focused&&focused.dataset.matchupKey;
@@ -1043,11 +1073,13 @@ function renderLiveMatchups(node,snapshot,selectedWeek,rows,playerFeed,openMatch
   try{if(typeof window.FarmhoodLive.lineupWatch==='function')forecast=window.FarmhoodLive.lineupWatch(scopedSnapshot,playerFeed);}
   catch(_error){forecast=null;}
   const phase=forecast&&forecast.phase||window.FarmhoodLive.phase(scopedSnapshot),scored=window.FarmhoodLive.hasScoring(rows);
-  const weekState=selectedWeek<snapshot.currentWeek?(scored?'Final':'No scores'):
+  const isPostseason=selectedWeek>snapshot.regularSeasonWeeks,verifiedPostseason=isPostseason?matchupPostseasonContext(snapshot,selectedWeek,rows,postseason):null;
+  const weekState=isPostseason?(verifiedPostseason&&verifiedPostseason.eligible?verifiedPostseason.phase.key==='final'?'Final':verifiedPostseason.phase.key==='live'?'Live':'Scheduled':'Awaiting verification'):selectedWeek<snapshot.currentWeek?(scored?'Final':'No scores'):
     selectedWeek>snapshot.currentWeek?'Scheduled':phase.key==='live'?'Live':phase.key==='final'?'Final':'Scheduled';
   const title=el('h2','h');
   title.innerHTML=`<span class="bar"></span>Week ${selectedWeek} Scoreboard <span class="badge ${weekState==='Live'?'gold':'muted'}">${weekState}</span>`;
   node.appendChild(title);
+  if(isPostseason&&window.FarmhoodPostseasonView)node.appendChild(window.FarmhoodPostseasonView.summary(verifiedPostseason,snapshot.rosters));
   const selector=el('div','matchup-week-toolbar');selector.setAttribute('role','group');selector.setAttribute('aria-label','Choose fantasy week');
   const previous=el('button','matchup-week-step','← Previous');previous.type='button';previous.disabled=selectedWeek<=1;
   previous.dataset.liveFocusKey='previous-week';
@@ -1055,28 +1087,31 @@ function renderLiveMatchups(node,snapshot,selectedWeek,rows,playerFeed,openMatch
   const selectWrap=el('label','matchup-week-select'),selectLabel=el('span','','Jump to week'),select=document.createElement('select');
   select.setAttribute('aria-label','Jump to fantasy week');
   select.dataset.liveFocusKey='week-select';
-  Array.from({length:snapshot.regularSeasonWeeks},(_,index)=>index+1).forEach(week=>{
-    const option=document.createElement('option');option.value=String(week);option.textContent=`Week ${week}`;option.selected=week===selectedWeek;select.appendChild(option);
+  const limit=fantasyWeekLimit(snapshot),latest=Math.min(snapshot.currentWeek,limit);
+  Array.from({length:limit},(_,index)=>index+1).forEach(week=>{
+    const option=document.createElement('option');option.value=String(week);option.textContent=`Week ${week}${week>snapshot.regularSeasonWeeks?' · Postseason':''}`;option.selected=week===selectedWeek;select.appendChild(option);
   });
   select.addEventListener('change',()=>onSelect(Number(select.value)));selectWrap.append(selectLabel,select);
-  const current=el('button','matchup-week-current','Current');current.type='button';current.disabled=selectedWeek===snapshot.currentWeek;
+  const current=el('button','matchup-week-current',snapshot.currentWeek>limit?'Latest':'Current');current.type='button';current.disabled=selectedWeek===latest;
   current.dataset.liveFocusKey='current-week';
-  current.setAttribute('aria-label',`Return to current Week ${snapshot.currentWeek}`);current.addEventListener('click',()=>onSelect(snapshot.currentWeek));
-  const next=el('button','matchup-week-step','Next →');next.type='button';next.disabled=selectedWeek>=snapshot.regularSeasonWeeks;
+  current.setAttribute('aria-label',`Return to latest Week ${latest}`);current.addEventListener('click',()=>onSelect(latest));
+  const next=el('button','matchup-week-step','Next →');next.type='button';next.disabled=selectedWeek>=limit;
   next.dataset.liveFocusKey='next-week';
-  next.addEventListener('click',()=>onSelect(Math.min(snapshot.regularSeasonWeeks,selectedWeek+1)));
+  next.addEventListener('click',()=>onSelect(Math.min(limit,selectedWeek+1)));
   selector.append(previous,selectWrap,current,next);node.appendChild(selector);
   const feedNote=el('div','lineup-feed-note');
-  feedNote.textContent=playerFeed.source==='unavailable'
+  feedNote.textContent=isPostseason&&(!verifiedPostseason||!verifiedPostseason.eligible)
+    ?'Scores and projections will appear when the postseason opponent pairs and source data are verified.'
+    :playerFeed.source==='unavailable'
     ? 'Live scoring is connected. Player projections are temporarily unavailable. Pts labels show official results.'
     : `League-scoring projections ${playerFeed.stale?'from the last available feed':'refreshed '+liveTime(playerFeed.fetchedAt)} · Pts labels show the official result; ${weekState==='Live'?'Est shows the live forecast':'Proj shows the lineup projection'}`;
   node.appendChild(feedNote);
   const payoutMount=el('div','payout-matchup-context');node.appendChild(payoutMount);
   const board=el('div','live-board');node.appendChild(board);
-  drawLiveWeek(selectedWeek,rows,snapshot,board,weekState,playerFeed,openMatchups,forecast);
-  if(window.FarmhoodPayouts)window.FarmhoodPayouts.mountMatchupContext(payoutMount,board,selectedWeek);
+  drawLiveWeek(selectedWeek,rows,snapshot,board,weekState,playerFeed,openMatchups,forecast,verifiedPostseason);
+  if(window.FarmhoodPayouts&&!isPostseason)window.FarmhoodPayouts.mountMatchupContext(payoutMount,board,selectedWeek);
   const deskHost=el('div','desk-matchup-host');node.appendChild(deskHost);
-  if(window.FarmhoodDesk)window.FarmhoodDesk.mountMatchup(deskHost,{snapshot,selectedWeek,rows,playerFeed,weekState,forecast});
+  if(window.FarmhoodDesk&&!isPostseason)window.FarmhoodDesk.mountMatchup(deskHost,{snapshot,selectedWeek,rows,playerFeed,weekState,forecast});
 
   const standings=window.FarmhoodLive.standings(snapshot);
   const completed=Math.max(0,...standings.map(row=>row.games));
@@ -1098,9 +1133,16 @@ function renderLiveMatchups(node,snapshot,selectedWeek,rows,playerFeed,openMatch
   }else restoreLiveFocus(node,focusedControl);
 }
 
-function drawLiveWeek(week,rows,snapshot,board,weekState,playerFeed,openMatchups,forecast){
+function drawLiveWeek(week,rows,snapshot,board,weekState,playerFeed,openMatchups,forecast,postseason){
   board.innerHTML='';
-  const groups=window.FarmhoodLive.groupMatchups(rows,snapshot.rosters),forecastTeams=new Map(((forecast&&forecast.teams)||[]).map(team=>[Number(team.rosterId),team]));
+  const isPostseason=week>snapshot.regularSeasonWeeks;
+  if(isPostseason)postseason=matchupPostseasonContext(snapshot,week,rows,postseason);
+  if(isPostseason&&(!postseason||!postseason.eligible)){
+    board.appendChild(el('div','note','Postseason opponents or scores are not verified for this week yet. No matchup result or bye has been assumed.'));return;
+  }
+  const paired=new Map(((postseason&&postseason.pairings)||[]).map(pair=>[Number(pair.matchupId),pair]));
+  const groups=window.FarmhoodLive.groupMatchups(rows,snapshot.rosters).filter(group=>!isPostseason||paired.has(Number(group.id))),forecastTeams=new Map(((forecast&&forecast.teams)||[]).map(team=>[Number(team.rosterId),team]));
+  const sectionHosts=new Map();
   if(!groups.length){board.appendChild(el('div','note',`No matchups are posted for Week ${week} yet.`));return;}
   groups.forEach(group=>{
     if(group.sides.length<2){
@@ -1109,9 +1151,17 @@ function drawLiveWeek(week,rows,snapshot,board,weekState,playerFeed,openMatchups
       board.appendChild(bye);return;
     }
     const [a,b]=group.sides,pa=a.points==null?0:a.points,pb=b.points==null?0:b.points;
+    const officialPair=paired.get(Number(group.id)),consolation=officialPair&&officialPair.bracket==='consolation';
+    let target=board;
+    if(officialPair){
+      const label=officialPair.bracket==='consolation'?'Consolation · '+officialPair.label:officialPair.label;
+      if(!sectionHosts.has(label)){const section=el('section','postseason-matchup-group'),heading=el('h3','postseason-matchup-heading');heading.textContent=label;section.appendChild(heading);board.appendChild(section);sectionHosts.set(label,section);}
+      target=sectionHosts.get(label);
+      if(officialPair.settled){const advance=el('p','postseason-advancement'),team=snapshot.rosters.find(row=>row.rosterId===(officialPair.advancingRosterId??officialPair.winnerRosterId));advance.textContent='Sleeper advancement: '+(team?team.name:'not reported')+(consolation?' · Advancement can differ from the higher score in the consolation bracket.':'');target.appendChild(advance);}
+    }
     const forecastA=forecastTeams.get(Number(a.rosterId)),forecastB=forecastTeams.get(Number(b.rosterId));
     const started=window.FarmhoodLive.hasScoring(group.sides)||Boolean(forecastA&&forecastA.startedAtCapture)||Boolean(forecastB&&forecastB.startedAtCapture);
-    const actualStates=matchupScoreStates(pa,pb,started),tied=actualStates[0]==='tie';
+    const actualStates=matchupScoreStates(pa,pb,started&&!consolation),tied=Math.abs(pa-pb)<=0.0001;
     const status=weekState==='Final'?(tied?'FINAL · TIE':'FINAL'):started?(tied?'TIED':'LIVE'):weekState==='Live'?'UP NEXT':weekState.toUpperCase();
     const lineups=[
       window.FarmhoodLive.lineupFor(a,snapshot.rosterPositions,playerFeed),
@@ -1135,7 +1185,7 @@ function drawLiveWeek(week,rows,snapshot,board,weekState,playerFeed,openMatchups
     row.append(matchupSummarySide(a,'left',actualStates[0],projectedStates[0],projected[0],isFinal,projectionLabel),versus,matchupSummarySide(b,'right',actualStates[1],projectedStates[1],projected[1],isFinal,projectionLabel),cue);
     details.appendChild(row);details.appendChild(renderLineupPanel(group,snapshot,playerFeed,lineups));
     details.addEventListener('toggle',()=>{if(details.open)openMatchups.add(key);else openMatchups.delete(key);});
-    board.appendChild(details);
+    target.appendChild(details);
   });
 }
 

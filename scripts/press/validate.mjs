@@ -2,7 +2,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { PRESS_CONFIG } from './config.mjs';
-import { assertPredictionLineage, isLateForecastLedger } from './lineage.mjs';
+import { assertMatchupMembership, assertPostseasonSnapshot, assertPredictionLineage, isLateForecastLedger, matchupWinner, postseasonMatchupFields } from './lineage.mjs';
 import { buildLateMatchupOutlook, buildLateTeamOutlook } from './outlook.mjs';
 import { assertLateOutlookCoverage, lateOutlookCoverage } from './facts.mjs';
 import { validateArticleCopy } from './schema.mjs';
@@ -138,17 +138,37 @@ export async function validatePress({ root = repoRoot(import.meta.url) } = {}) {
       walkText(article, meta.articleId);
       continue;
     }
-    assert(Array.isArray(article.matchups) && article.matchups.length === 6, `${meta.articleId} must contain six matchup capsules.`);
-    assert(article.lineupSnapshot?.teams?.length === 12, `${meta.articleId} must contain a 12-team lineup baseline.`);
-    assert(new Set(article.lineupSnapshot.teams.map((team) => team.name)).size === 12, `${meta.articleId} lineup baseline has duplicate managers.`);
-    article.lineupSnapshot.teams.forEach((team) => assert(managers.has(team.name), `Unknown lineup manager: ${team.name}`));
-
     const isRecap = article.type === 'week_recap';
     const isLatePreview = article.type === 'week_late_preview';
     const snapshotKind = isRecap ? 'final' : isLatePreview ? 'live' : 'pre';
     const snapshotPath = path.join(root, 'content', 'snapshots', String(article.season), `week-${String(article.week).padStart(2, '0')}`, `${snapshotKind}.json`);
     const snapshot = await readJsonIfExists(snapshotPath);
     assert(snapshot?.id === article.source?.snapshotId, `Source snapshot mismatch for ${meta.articleId}.`);
+    const postseason = article.week > PRESS_CONFIG.regularSeasonWeeks ? assertPostseasonSnapshot(snapshot, { requireFinal: isRecap, label: meta.articleId }) : null;
+    const matchupCount = postseason ? postseason.pairings.length : 6;
+    const teamCount = postseason ? postseason.activeRosterIds.length : 12;
+    assert(Array.isArray(article.matchups) && article.matchups.length === matchupCount, `${meta.articleId} must contain ${matchupCount} verified matchup capsules.`);
+    assert(article.lineupSnapshot?.teams?.length === teamCount, `${meta.articleId} must contain a ${teamCount}-team lineup baseline.`);
+    assert(new Set(article.lineupSnapshot.teams.map((team) => team.name)).size === teamCount, `${meta.articleId} lineup baseline has duplicate managers.`);
+    article.lineupSnapshot.teams.forEach((team) => assert(managers.has(team.name), `Unknown lineup manager: ${team.name}`));
+    if (postseason) {
+      const summary = Object.fromEntries(['round', 'roundLabel', 'activeRosterIds', 'byes', 'idleRosterIds'].map((field) => [field, postseason[field]]));
+      assert(JSON.stringify(article.postseason) === JSON.stringify(summary) && JSON.stringify(meta.postseason) === JSON.stringify(summary), `${meta.articleId} postseason disclosure mismatch.`);
+      assertMatchupMembership(article.matchups, snapshot.matchups, meta.articleId);
+      const seenTeams = new Set();
+      article.lineupSnapshot.teams.forEach((team) => {
+        const frozen = snapshot.teams.find((row) => row.rosterId === team.rosterId);
+        assert(frozen && !seenTeams.has(team.rosterId) && team.name === frozen.manager && team.lineupHash === frozen.lineupHash && JSON.stringify(team.starterIds) === JSON.stringify(frozen.starters.map((player) => player.id)), `${meta.articleId} postseason lineup must match active frozen teams.`);
+        seenTeams.add(team.rosterId);
+      });
+      article.matchups.forEach((row) => {
+        const frozen = snapshot.matchups.find((item) => Number(item.matchupId) === Number(row.matchupId));
+        const pair = postseason.pairings.find((item) => Number(item.matchupId) === Number(row.matchupId));
+        for (const [field, value] of Object.entries(postseasonMatchupFields(pair, snapshot.teams))) assert(row[field] === value, `${meta.articleId} postseason ${field} mismatch.`);
+        for (const field of ['rosterIdA', 'rosterIdB', 'currentScoreA', 'currentScoreB']) assert(row[field] === frozen[field], `${meta.articleId} postseason ${field} mismatch.`);
+        if (isRecap) assert(row.finalScoreA === frozen.currentScoreA && row.finalScoreB === frozen.currentScoreB && row.winner === matchupWinner(frozen), `${meta.articleId} postseason final result mismatch.`);
+      });
+    }
     const allowedFactIds = new Set(snapshot.factIds || snapshot.matchups.flatMap((matchup) => matchup.factIds || []));
 
     const predictionPath = path.join(root, 'content', 'predictions', `${article.season}-week-${String(article.week).padStart(2, '0')}.json`);
@@ -165,7 +185,7 @@ export async function validatePress({ root = repoRoot(import.meta.url) } = {}) {
       assert(JSON.stringify(meta.forecastContext) === JSON.stringify(article.forecastContext), `${meta.articleId} results-only archive disclosure must match the article.`);
       assert(article.receipts === null, `${meta.articleId} results-only recap cannot have prediction receipts.`);
       const factsById = new Map(snapshot.matchups.map((row) => [Number(row.matchupId), row]));
-      assert(factsById.size === 6, `${meta.articleId} final snapshot must contain six unique matchups.`);
+      assert(factsById.size === matchupCount, `${meta.articleId} final snapshot must contain ${matchupCount} unique matchups.`);
       const seen = new Set();
       article.matchups.forEach((matchup) => {
         const id = Number(matchup.matchupId), facts = factsById.get(id);
@@ -175,7 +195,7 @@ export async function validatePress({ root = repoRoot(import.meta.url) } = {}) {
         ['currentScoreA', 'currentScoreB'].forEach((field) => assertFiniteNumber(facts[field], `${meta.articleId} final source ${id} ${field}`));
         ['currentScoreA', 'currentScoreB', 'finalScoreA', 'finalScoreB'].forEach((field) => assertFiniteNumber(matchup[field], `${meta.articleId} final matchup ${id} ${field}`));
         assert(closeEnough(matchup.currentScoreA, facts.currentScoreA) && closeEnough(matchup.currentScoreB, facts.currentScoreB) && closeEnough(matchup.finalScoreA, facts.currentScoreA) && closeEnough(matchup.finalScoreB, facts.currentScoreB), `${meta.articleId} final matchup ${id} score mismatch.`);
-        const winner = facts.currentScoreA === facts.currentScoreB ? 'Tie' : facts.currentScoreA > facts.currentScoreB ? facts.managerA : facts.managerB;
+        const winner = matchupWinner(facts);
         assert(matchup.winner === winner && matchup.receiptEligible === false, `${meta.articleId} final matchup ${id} result or receipt eligibility mismatch.`);
         ['predictedWinner', 'predictionCorrect', 'projectedScoreA', 'projectedScoreB', 'winProbability', 'forecastWinner', 'forecastProbability', 'forecastScoreA', 'forecastScoreB', 'remainingProjectionA', 'remainingProjectionB', 'outlookCurrentScoreA', 'outlookCurrentScoreB']
           .forEach((field) => assert(!Object.hasOwn(matchup, field), `${meta.articleId} results-only matchup must omit ${field}.`));
@@ -190,7 +210,7 @@ export async function validatePress({ root = repoRoot(import.meta.url) } = {}) {
       walkText(article, meta.articleId);
       continue;
     }
-    assert(ledger?.predictions?.length === 6, `Prediction ledger missing for ${meta.articleId}.`);
+    assert(ledger?.predictions?.length === matchupCount, `Prediction ledger missing for ${meta.articleId}.`);
     assert(article.source?.predictionId === ledger.predictionSetId, `Prediction source mismatch for ${meta.articleId}.`);
     const originalSnapshot = isRecap || isLatePreview
       ? await readJsonIfExists(path.join(root, 'content', 'snapshots', String(article.season), `week-${String(article.week).padStart(2, '0')}`, 'pre.json'))
@@ -213,7 +233,7 @@ export async function validatePress({ root = repoRoot(import.meta.url) } = {}) {
       const lineageSnapshot = isLatePreview ? snapshot : lateSnapshot;
       assert(lineageSnapshot?.kind === 'live' && lineageSnapshot.phase?.key === 'live' && lineageSnapshot.immutable === true, `${meta.articleId} must inherit an immutable live-phase snapshot.`);
       assert(lineageSnapshot.forecastContext?.mode === 'late_outlook' && lineageSnapshot.forecastContext?.receiptEligible === false, `${meta.articleId} live snapshot is missing late-outlook context.`);
-      assert(lineageSnapshot.teams?.length === PRESS_CONFIG.teamCount && lineageSnapshot.matchups?.length === PRESS_CONFIG.teamCount / 2, `${meta.articleId} must cover the full league.`);
+      assert(lineageSnapshot.teams?.length === teamCount && lineageSnapshot.matchups?.length === matchupCount, `${meta.articleId} must cover every verified active participant.`);
       const coverage = lateOutlookCoverage(lineageSnapshot.teams, lineageSnapshot.matchups);
       assertLateOutlookCoverage(coverage);
       for (const field of ['occupiedStarterSlots', 'gameStatusOccupiedStarters', 'gameStatusCoverage']) {

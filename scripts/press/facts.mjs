@@ -2,6 +2,7 @@ import { createRequire } from 'node:module';
 import { LATE_OUTLOOK_MODEL, PRESS_CONFIG, PRESS_SCHEMA_VERSION, PREDICTION_MODEL } from './config.mjs';
 import { buildLateMatchupOutlook, buildLateTeamOutlook, hasKnownGameStatus } from './outlook.mjs';
 import { assert, digest, isoNow, round } from './utils.mjs';
+import { assertPostseasonSnapshot, postseasonMatchupFields } from './lineage.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -122,7 +123,15 @@ export async function buildWeeklyFacts({ season = PRESS_CONFIG.season, week, now
     live.loadPlayers(scoped, selectedWeek, { force: true }),
     live.loadSeasonWeeks(scoped)
   ]);
-  const watch = live.lineupWatch(scoped, playerFeed);
+  const postseason = selectedWeek > PRESS_CONFIG.regularSeasonWeeks
+    ? await live.loadPostseason(base, { week: selectedWeek, rows: scoped.matchups, players: playerFeed, force: true })
+    : null;
+  if (postseason) assert(postseason.eligible === true && postseason.bracketStatus === 'ready', `Postseason facts are not verified: ${(postseason.issues || []).join('; ') || postseason.bracketStatus}. No AI request can be sent safely.`);
+  if (postseason && edition !== 'recap') assert(playerFeed.source === 'live' && playerFeed.stale !== true, 'Postseason forecasts require a fresh successful player feed; cached projections cannot authorize an AI request.');
+  const activeIds = postseason ? new Set(postseason.activeRosterIds) : null;
+  const activeScoped = postseason ? { ...scoped, matchups: scoped.matchups.filter((row) => activeIds.has(row.rosterId)) } : scoped;
+  const watch = live.lineupWatch(activeScoped, playerFeed);
+  if (postseason) watch.phase = postseason.phase;
   // Final results do not need a usable projection feed. Forecast editions still
   // require the existing coverage gate, including when a recap is requested early.
   if (edition !== 'recap' || watch.phase.key !== 'final') assert(watch.projectionCoverage >= PRESS_CONFIG.minimumProjectionCoverage, `Projection coverage ${(watch.projectionCoverage * 100).toFixed(0)}% is below the newsroom gate.`);
@@ -144,7 +153,16 @@ export async function buildWeeklyFacts({ season = PRESS_CONFIG.season, week, now
   const occupiedStarters = teams.flatMap((team) => team.starters.filter((player) => player.id !== '0'));
   const missingGameStatusStarters = occupiedStarters.filter((player) => !hasKnownGameStatus(player));
   const teamByName = new Map(teams.map((team) => [team.manager, team]));
-  const matchups = watch.matchups.map((matchup) => {
+  const watchedMatchups = postseason ? postseason.pairings.map((pair) => {
+    const raw = watch.matchups.find((row) => Number(row.matchupId) === Number(pair.matchupId));
+    assert(raw, 'A verified postseason matchup is missing its lineup data.');
+    const managerA = teams.find((team) => team.rosterId === pair.rosterIdA)?.manager;
+    const managerB = teams.find((team) => team.rosterId === pair.rosterIdB)?.manager;
+    return { ...raw, managerA, managerB,
+      pregameProjectionA: raw.managerA === managerA ? raw.pregameProjectionA : raw.pregameProjectionB,
+      pregameProjectionB: raw.managerA === managerA ? raw.pregameProjectionB : raw.pregameProjectionA };
+  }) : watch.matchups;
+  const matchups = watchedMatchups.map((matchup) => {
     const a = teamByName.get(matchup.managerA);
     const b = teamByName.get(matchup.managerB);
     const baseMatchup = {
@@ -154,6 +172,7 @@ export async function buildWeeklyFacts({ season = PRESS_CONFIG.season, week, now
       managerB: matchup.managerB,
       rosterIdA: a.rosterId,
       rosterIdB: b.rosterId,
+      ...(postseason ? postseasonMatchupFields(postseason.pairings.find((pair) => Number(pair.matchupId) === Number(matchup.matchupId)), teams) : {}),
       currentScoreA: round(scoped.matchups.find((row) => row.rosterId === a.rosterId)?.points || 0),
       currentScoreB: round(scoped.matchups.find((row) => row.rosterId === b.rosterId)?.points || 0),
       ...(!latePreview ? {
@@ -181,6 +200,7 @@ export async function buildWeeklyFacts({ season = PRESS_CONFIG.season, week, now
       managerB: baseMatchup.managerB,
       rosterIdA: baseMatchup.rosterIdA,
       rosterIdB: baseMatchup.rosterIdB,
+      ...(postseason ? postseasonMatchupFields(postseason.pairings.find((pair) => Number(pair.matchupId) === Number(matchup.matchupId)), teams) : {}),
       currentScoreA: outlook.currentScoreA,
       currentScoreB: outlook.currentScoreB,
       remainingProjectionA: outlook.remainingProjectionA,
@@ -213,6 +233,7 @@ export async function buildWeeklyFacts({ season = PRESS_CONFIG.season, week, now
     generatedAt,
     factsAsOf: generatedAt,
     phase: watch.phase,
+    ...(postseason ? { postseason } : {}),
     lineupLockPolicy: {
       originalPrediction: latePreview
         ? 'No original pregame prediction exists for this week; the Weekend Outlook begins after scoring started.'
@@ -258,14 +279,15 @@ export async function buildWeeklyFacts({ season = PRESS_CONFIG.season, week, now
       projectionCoverage: round(watch.projectionCoverage, 4),
       ...(coverage || {})
     },
-    powerBoard: power.rows.map((row) => ({ rank: row.rank, manager: row.name, score: round(row.power), tag: row.tag.label })),
+    powerBoard: power.rows.filter((row) => !postseason || teams.some((team) => team.manager === row.name)).map((row) => ({ rank: row.rank, manager: row.name, score: round(row.power), tag: row.tag.label })),
     teams,
     matchups,
     sources: [
       `https://api.sleeper.app/v1/league/${PRESS_CONFIG.leagueId}`,
       `https://api.sleeper.app/v1/league/${PRESS_CONFIG.leagueId}/rosters`,
       `https://api.sleeper.app/v1/league/${PRESS_CONFIG.leagueId}/matchups/${selectedWeek}`,
-      `https://api.sleeper.app/projections/nfl/${season}/${selectedWeek}`
+      `https://api.sleeper.app/projections/nfl/${season}/${selectedWeek}`,
+      ...(postseason ? [`https://api.sleeper.app/v1/league/${PRESS_CONFIG.leagueId}/winners_bracket`, `https://api.sleeper.app/v1/league/${PRESS_CONFIG.leagueId}/losers_bracket`] : [])
     ]
   };
   const snapshotId = `farmhood-${season}-week-${String(selectedWeek).padStart(2, '0')}-${snapshotCore.kind}-${digest(snapshotCore).slice(0, 16)}`;
@@ -297,6 +319,7 @@ export async function buildWeeklyFacts({ season = PRESS_CONFIG.season, week, now
       matchupId: matchup.matchupId,
       managerA: matchup.managerA,
       managerB: matchup.managerB,
+      ...(postseason ? { rosterIdA: matchup.rosterIdA, rosterIdB: matchup.rosterIdB } : {}),
       currentScoreA: matchup.currentScoreA,
       currentScoreB: matchup.currentScoreB,
       remainingProjectionA: matchup.remainingProjectionA,
@@ -337,6 +360,7 @@ export async function buildWeeklyFacts({ season = PRESS_CONFIG.season, week, now
       matchupId: matchup.matchupId,
       managerA: matchup.managerA,
       managerB: matchup.managerB,
+      ...(postseason ? { rosterIdA: matchup.rosterIdA, rosterIdB: matchup.rosterIdB } : {}),
       projectedScoreA: matchup.projectedScoreA,
       projectedScoreB: matchup.projectedScoreB,
       predictedWinner: matchup.predictedWinner,
@@ -345,5 +369,6 @@ export async function buildWeeklyFacts({ season = PRESS_CONFIG.season, week, now
     })),
     grading: null
   };
+  if (postseason) assertPostseasonSnapshot(snapshot, { requireFinal: edition === 'recap', label: 'Generated snapshot' });
   return { snapshot, prediction, league, playerFeed };
 }

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { automaticArticleId, completedThroughWeek, planAutomaticEdition } from './plan.mjs';
+import { automaticArticleId, buildAutomaticPlan, completedThroughWeek, planAutomaticEdition } from './plan.mjs';
+import { postseasonFactsFixture } from '../../tests/helpers/press-postseason.mjs';
 
 const league = (week = 3) => ({ league_id: '1377086848295260160', season: '2026', settings: { leg: week } });
 const rosters = (games) => Array.from({ length: 12 }, (_, index) => ({ roster_id: index + 1, settings: { wins: games, losses: 0, ties: 0 } }));
@@ -84,4 +85,95 @@ test('supports an explicit manual week without calendar arithmetic', () => {
   assert.equal(plan.week, 5);
   assert.equal(automaticArticleId('waiver', 2026, 5), '2026-week-05-waiver-recap');
   assert.equal(completedThroughWeek(rosters(6)), 6);
+});
+
+test('postseason recaps use verified scoring markers and bracket settlement beyond frozen regular records', () => {
+  for (const week of [15, 16, 17]) {
+    const fixture = postseasonFactsFixture({ week, phase: 'final' });
+    const input = { edition: 'recap', league: fixture.league, rosters: fixture.rawRosters, postseasonByWeek: new Map([[week, fixture.context()]]) };
+    const plan = planAutomaticEdition(input);
+    assert.equal(plan.shouldRun, true);
+    assert.equal(plan.week, week);
+    assert.equal(completedThroughWeek(fixture.rawRosters), 14);
+    const retry = planAutomaticEdition({ ...input, publishedIds: new Set([plan.articleId]), postseasonByWeek: new Map() });
+    assert.equal(retry.published, true);
+    assert.equal(retry.shouldRun, false);
+    assert.equal(retry.week, week, 'retry cannot backfill a different week');
+  }
+});
+
+test('postseason planning never trusts a claimed final over unresolved source proof', () => {
+  const fixture = postseasonFactsFixture({ mutate: ({ base }) => { base.lastScoredWeek = 15; base.playoffSettings.last_scored_leg = 15; } });
+  const claimed = { ...fixture.context(), eligible: true, phase: { key: 'final' }, settlementProof: { weekFinal: true } };
+  const plan = planAutomaticEdition({ edition: 'recap', league: fixture.league, rosters: fixture.rawRosters, postseasonByWeek: new Map([[15, claimed]]) });
+  assert.equal(plan.shouldRun, false);
+  assert.equal(plan.week, 15);
+  assert.match(plan.reason, /lacks verified postseason final settlement/);
+});
+
+test('postseason outlooks stop after the championship while published previews remain zero-cost substitutes', () => {
+  const fixture = postseasonFactsFixture({ week: 17 });
+  const input = { edition: 'late-preview', league: fixture.league, rosters: fixture.rawRosters, postseasonByWeek: new Map([[17, fixture.context()]]) };
+  assert.equal(planAutomaticEdition(input).shouldRun, true);
+  assert.equal(planAutomaticEdition({ ...input, requestedWeek: 18 }).shouldRun, false);
+  assert.equal(planAutomaticEdition({ ...input, edition: 'waiver' }).shouldRun, false);
+  const substitute = planAutomaticEdition({ ...input, postseasonByWeek: new Map(), publishedIds: new Set(['2026-week-17-preview']) });
+  assert.equal(substitute.published, true);
+  assert.equal(substitute.articleId, '2026-week-17-preview');
+});
+
+test('automatic postseason planner fetches only the needed exact final and both brackets', async (t) => {
+  const fixture = postseasonFactsFixture({ week: 16, phase: 'final' });
+  const originalFetch = globalThis.fetch, urls = [];
+  t.after(() => { globalThis.fetch = originalFetch; });
+  globalThis.fetch = async (url) => {
+    urls.push(String(url));
+    const suffix = String(url).split('/').at(-1);
+    if (suffix === 'rosters') return Response.json(fixture.rawRosters);
+    if (suffix === 'winners_bracket') return Response.json(fixture.sources.winners);
+    if (suffix === 'losers_bracket') return Response.json(fixture.sources.losers);
+    if (suffix === '16') return Response.json(fixture.base.matchups);
+    return Response.json(fixture.league);
+  };
+  const plan = await buildAutomaticPlan({ edition: 'recap' });
+  assert.equal(plan.shouldRun, true);
+  assert.equal(plan.week, 16);
+  assert.equal(urls.length, 5);
+  assert.ok(urls.every((url) => url.startsWith('https://api.sleeper.app/')));
+});
+
+test('a postseason Friday can be live with official zero team scores after an NFL game finishes', async (t) => {
+  const fixture = postseasonFactsFixture({ phase: 'scheduled' });
+  const originalFetch = globalThis.fetch, urls = [];
+  t.after(() => { globalThis.fetch = originalFetch; });
+  globalThis.fetch = async (url) => {
+    urls.push(String(url));
+    if (String(url).includes('/scores/nfl/')) return Response.json([{ week: 15, status: 'final', home: 'SEA', away: 'ARI' }]);
+    const suffix = String(url).split('/').at(-1);
+    if (suffix === 'rosters') return Response.json(fixture.rawRosters);
+    if (suffix === 'winners_bracket') return Response.json(fixture.sources.winners);
+    if (suffix === 'losers_bracket') return Response.json(fixture.sources.losers);
+    if (suffix === '15') return Response.json(fixture.base.matchups);
+    return Response.json(fixture.league);
+  };
+  const plan = await buildAutomaticPlan({ edition: 'late-preview' });
+  assert.equal(plan.shouldRun, true);
+  assert.equal(plan.week, 15);
+  assert.equal(urls.length, 6);
+});
+
+test('plan health outcomes distinguish proof outages, edition locks and genuine ineligibility', () => {
+  const fixture = postseasonFactsFixture({ week: 17, phase: 'final' });
+  const input = { edition: 'recap', league: fixture.league, rosters: fixture.rawRosters };
+  assert.equal(planAutomaticEdition(input).healthOutcome, 'data_unavailable');
+  const unsupported = { ...fixture.league, settings: { ...fixture.league.settings, playoff_round_type: 1 } };
+  assert.equal(planAutomaticEdition({ ...input, league: unsupported }).healthOutcome, 'data_unavailable');
+  assert.equal(planAutomaticEdition({ ...input, edition: 'late-preview' }).healthOutcome, 'data_unavailable');
+  assert.equal(planAutomaticEdition({ ...input, edition: 'late-preview', predictionsByWeek: new Map([[17, {}]]) }).healthOutcome, 'blocked');
+  assert.equal(planAutomaticEdition({ ...input, edition: 'late-preview', requestedWeek: 18 }).healthOutcome, 'skipped');
+  assert.equal(planAutomaticEdition({ ...input, edition: 'waiver' }).healthOutcome, 'skipped');
+  assert.equal(planAutomaticEdition({ edition: 'recap', league: league(1), rosters: rosters(0) }).healthOutcome, 'skipped');
+  const published = planAutomaticEdition({ ...input, publishedIds: new Set(['2026-week-17-recap']) });
+  assert.equal(published.published, true);
+  assert.equal(published.healthOutcome, undefined, 'published retries are not failure outcomes');
 });

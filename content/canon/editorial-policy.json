@@ -60,6 +60,21 @@
       "originalPredictionLanguageAllowed": false,
       "predictionReceiptsAllowed": false,
       "replacementAllowed": false
+    },
+    "postseasonRules": {
+      "enabled": true,
+      "playoffTeams": 6,
+      "firstRoundWeek": 15,
+      "semifinalWeek": 16,
+      "championshipAndThirdPlaceWeek": 17,
+      "weeksPerRound": 1,
+      "verifiedWeeklyPairsAndBothBracketsRequired": true,
+      "byeAndIdleTeamsReceiveNoSyntheticMatchups": true,
+      "recapRequiresFinalScoringMarkerAndReportedBracketResults": true,
+      "consolationAdvancementIsNotAScoreWinner": true,
+      "scoringAwardScope": "covered playoff matchups",
+      "waiverSeasonExtensionAllowed": false,
+      "unsupportedFormatsAllowed": false
     }
   }
 }
