@@ -1,8 +1,38 @@
 {
   "schemaVersion": 1,
-  "featuredArticleId": "2026-week-14-waiver-recap",
-  "updatedAt": "2026-12-10T08:47:30.408Z",
+  "featuredArticleId": "2026-week-14-late-preview",
+  "updatedAt": "2026-12-12T07:33:40.838Z",
   "articles": [
+    {
+      "articleId": "2026-week-14-late-preview",
+      "path": "content/articles/2026/week-14-late-preview.json",
+      "type": "week_late_preview",
+      "edition": "Weekend Outlook",
+      "season": 2026,
+      "week": 14,
+      "status": "published",
+      "title": "Weekend Outlook: Thursday Has Spoken, and It Chose Chaos",
+      "dek": "Known points are on the board, six Week 14 matchups remain live, and the projections have left several managers arguing with spreadsheets.",
+      "publishedAt": "2026-12-12T07:33:40.838Z",
+      "dataAsOf": "2026-12-12T07:33:40.838Z",
+      "forecastContext": {
+        "mode": "late_outlook",
+        "capturedAt": "2026-12-12T07:33:40.838Z",
+        "sourceSnapshotId": "farmhood-2026-week-14-live-633a1bcd2ed1d884",
+        "knownScoringIncluded": true,
+        "receiptEligible": false
+      },
+      "storylines": [
+        "The Thursday lead belongs to turi70",
+        "cuch and vpitello34 are separated by less than a point",
+        "The title defense gets a live test"
+      ],
+      "tags": [
+        "Weekend Outlook",
+        "Week 14",
+        "Lineup Watch"
+      ]
+    },
     {
       "articleId": "2026-week-14-waiver-recap",
       "path": "content/articles/2026/week-14-waiver-recap.json",
