@@ -212,7 +212,6 @@
         const player=byName.get(normalizeName(item.name));
         return player&&!players.stale?{...item,playerId:player.playerId,position:player.position,team:player.team,image:imageFor(player)}:{...item};
       });
-      nfl.state=nfl.items.length?'ready':'empty';nfl.message=nfl.items.length?'':'RotoWire’s public feed currently contains no player reports.';
       if(rosters.data&&players.data){
         league.fetchedAt=Math.min(news.fetchedAt,rosters.fetchedAt,players.fetchedAt);league.stale=!!(news.stale||rosters.stale||players.stale||b.snapshotStale);
         league.missingMetadataCount=[...owners.entries()].filter(([id,owner])=>(selected==='all'||String(owner.rosterId)===selected)&&!players.data[id]).length;
@@ -224,6 +223,12 @@
         league.state=league.items.length?'ready':'empty';
         league.message=league.items.length?'':'No matching report in the latest public feed for '+(selected==='all'?'current Farmhood rosters.':'this manager’s current roster.');
       }
+      // Partition stories, not players: selecting a manager moves only that
+      // manager's reports to Farmhood news; every other source report stays here.
+      const shownInLeague=new Set(league.items.map(item=>item.id));
+      nfl.items=nfl.items.filter(item=>!shownInLeague.has(item.id));
+      nfl.state=nfl.items.length?'ready':'empty';
+      nfl.message=nfl.items.length?'':shownInLeague.size?'All recent reports are shown in Farmhood news.':'RotoWire’s public feed currently contains no player reports.';
     }else if(rosters.data&&players.data)league.message='RotoWire player news is temporarily unavailable; this is not confirmation that there are no updates.';
     return {league,nfl,managers,season:b.season||null,week:b.week||null};
   }

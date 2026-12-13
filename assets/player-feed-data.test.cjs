@@ -42,9 +42,9 @@ test('league reports use verified current ownership and include bench players, n
  const h=harness();h.rosters[0].starters=['101'];h.snapshot.matchups=[{rosterId:12,players:['100'],starters:['100']}];
  const view=h.api.build(await h.api.load(h.snapshot));assert.equal(view.league.state,'ready');assert.equal(view.league.items.length,1);
  assert.equal(view.league.items[0].rosterId,1);assert.equal(view.league.items[0].manager,'Manager 1');assert.equal(view.league.items[0].playerId,'100');assert.match(view.league.items[0].image,/sleepercdn\.com/);
- assert.equal(view.nfl.items.length,2);assert.equal(view.managers.length,12);
+ assert.equal(view.nfl.items.length,1);assert.equal(view.nfl.items[0].name,'Unknown Athlete');assert.equal(view.managers.length,12);
 });
-test('manager filters restrict league news without filtering the NFL-wide news panel',async()=>{
+test('manager filters partition selected reports into league news while retaining every other NFL report',async()=>{
  const h=harness(),bundle=await h.api.load(h.snapshot),view=h.api.build(bundle,{manager:'2'});assert.equal(view.league.state,'empty');assert.match(view.league.message,/No matching report.*latest public feed/);assert.equal(view.nfl.items.length,2);
  assert.equal(h.api.build(bundle,{manager:'1'}).league.items.length,1);
 });
@@ -155,4 +155,42 @@ test('bounded UTF-8 streams parse the same exact RSS report content',async()=>{
  const h=harness(),chunks=[new TextEncoder().encode(rss())];h.context.TextDecoder=TextDecoder;
  h.context.fetch=async()=>({ok:true,headers:{get:()=>null},body:{getReader:()=>({read:async()=>chunks.length?{done:false,value:chunks.shift()}:{done:true},releaseLock(){}})}});
  const view=h.api.build(await h.api.load(null));assert.equal(view.nfl.state,'ready');assert.equal(view.nfl.items[0].summary,item().summary);
+});
+test('all-manager panels partition every source GUID exactly once without dropping separate same-player reports',async()=>{
+ const h=harness(),reports=[item(),item('2','Named Athlete 2',BASE-120000),item('3','Unknown Athlete',BASE-180000),item('4','Kenneth Walker',BASE-240000)];
+ h.setRSS(rss(reports));const bundle=await h.api.load(h.snapshot),view=h.api.build(bundle);
+ assert.deepEqual(Array.from(view.league.items,row=>row.id),['nfl1','nfl2','nfl4']);assert.deepEqual(Array.from(view.nfl.items,row=>row.id),['nfl3']);
+ const combined=[...view.league.items,...view.nfl.items];assert.equal(combined.length,reports.length);assert.equal(new Set(combined.map(row=>row.id)).size,reports.length);
+ assert.equal(view.league.items.filter(row=>row.playerId==='100').length,2);
+ assert.equal(bundle.news.data.length,4);assert.equal(bundle.news.data[0].headline,reports[0].headline);
+});
+test('single-manager selection moves only selected GUIDs left and returns other managers reports to NFL news',async()=>{
+ const h=harness();h.setRSS(rss([item(),item('2','Named Athlete 2',BASE-120000),item('3','Unknown Athlete',BASE-180000),item('4','Kenneth Walker',BASE-240000)]));
+ const bundle=await h.api.load(h.snapshot),first=h.api.build(bundle,{manager:'1'}),second=h.api.build(bundle,{manager:'2'});
+ assert.deepEqual(Array.from(first.league.items,row=>row.id),['nfl1','nfl4']);assert.deepEqual(Array.from(first.nfl.items,row=>row.id),['nfl2','nfl3']);
+ assert.deepEqual(Array.from(second.league.items,row=>row.id),['nfl2']);assert.deepEqual(Array.from(second.nfl.items,row=>row.id),['nfl1','nfl3','nfl4']);
+ for(const view of [first,second])assert.equal(new Set([...view.league.items,...view.nfl.items].map(row=>row.id)).size,4);
+ assert.equal(h.calls.length,2);assert.equal(h.metaCalls.length,1);
+});
+test('all reports displayed in Farmhood produces a deliberate NFL empty state, not a source-empty claim',async()=>{
+ const h=harness();h.setRSS(rss([item(),item('2','Kenneth Walker',BASE-120000)]));const bundle=await h.api.load(h.snapshot),view=h.api.build(bundle);
+ assert.equal(view.league.items.length,2);assert.equal(view.nfl.items.length,0);assert.equal(view.nfl.state,'empty');assert.equal(view.nfl.message,'All recent reports are shown in Farmhood news.');
+ assert.equal(view.nfl.fetchedAt,BASE);assert.equal(view.nfl.stale,false);
+ const other=h.api.build(bundle,{manager:'2'});assert.equal(other.league.items.length,0);assert.equal(other.nfl.items.length,2);assert.equal(other.nfl.message,'');
+});
+test('null snapshots and metadata failures retain all source GUIDs in independent NFL news',async()=>{
+ for(const kind of ['null','metadata']){
+   const h=harness();h.setRSS(rss([item(),item('2','Kenneth Walker',BASE-120000)]));if(kind==='metadata')h.setMetaFail(true);
+   const view=h.api.build(await h.api.load(kind==='null'?null:h.snapshot));assert.equal(view.league.state,'unavailable');assert.equal(view.league.items.length,0);assert.deepEqual(Array.from(view.nfl.items,row=>row.id),['nfl1','nfl2']);
+ }
+});
+test('saved stale reports partition once while preserving both source check and publication timestamps',async()=>{
+ const h=harness();h.setRSS(rss([item(),item('2','Kenneth Walker',BASE-120000),item('3','Unknown Athlete',BASE-180000)]));const original=h.api.build(await h.api.load(h.snapshot));
+ h.advance(600001);h.setNewsFail(true);h.snapshot.stale=true;const view=h.api.build(await h.api.load(h.snapshot));
+ assert.equal(view.league.stale,true);assert.equal(view.nfl.stale,true);assert.deepEqual(Array.from(view.league.items,row=>row.id),['nfl1','nfl2']);assert.deepEqual(Array.from(view.nfl.items,row=>row.id),['nfl3']);
+ assert.equal(view.nfl.fetchedAt,original.nfl.fetchedAt);assert.equal(view.league.fetchedAt,original.league.fetchedAt);assert.equal(view.league.items[0].publishedAt,original.league.items[0].publishedAt);
+});
+test('source-empty message remains distinct from all-guid coverage in Farmhood news',async()=>{
+ const h=harness();h.setRSS(rss([]));const view=h.api.build(await h.api.load(h.snapshot));
+ assert.equal(view.nfl.state,'empty');assert.equal(view.nfl.message,'RotoWire’s public feed currently contains no player reports.');assert.equal(view.league.items.length,0);assert.equal(view.nfl.items.length,0);
 });
