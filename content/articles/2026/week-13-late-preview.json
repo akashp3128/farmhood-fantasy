@@ -1,0 +1,771 @@
+{
+  "schemaVersion": 1,
+  "articleId": "2026-week-13-late-preview",
+  "type": "week_late_preview",
+  "season": 2026,
+  "week": 13,
+  "status": "published",
+  "edition": "Weekend Outlook",
+  "title": "Week 13 Weekend Outlook: Thursday Has Spoken, and It Chose Chaos",
+  "dek": "Known Thursday scoring is on the board; five matchups have complete late projections, while cuch–turi70 is awaiting BAL DEF status and projection data.",
+  "byline": "Farmhood Intelligence Desk",
+  "publishedAt": "2026-12-04T22:25:20.683Z",
+  "updatedAt": "2026-12-04T22:25:20.683Z",
+  "dataAsOf": "2026-12-04T22:25:20.683Z",
+  "tone": "spicy",
+  "lead": {
+    "body": [
+      "This is a live-state Weekend Outlook, not a pregame prediction: Thursday points already count, and no prediction receipts are attached.",
+      "Blumbo, Siccboi and akaaashh own the clearest projected edges; Archibaldo–sidjunlee is the weekend’s projected coin flip in a fake mustache."
+    ],
+    "pullQuote": "The Thursday slate did not settle Week 13. It merely gave the group chat several new ways to be unbearable.",
+    "keyStat": {
+      "label": "Closest complete outlook",
+      "value": "sidjunlee 110.33, Archibaldo 107.09",
+      "note": "sidjunlee holds a 54.49% late-outlook probability after taking a 19-0 live lead."
+    }
+  },
+  "matchups": [
+    {
+      "matchupId": 1,
+      "managerA": "Blumbo",
+      "managerB": "maco71",
+      "receiptEligible": false,
+      "outlookCurrentScoreA": 17.5,
+      "outlookCurrentScoreB": 12.24,
+      "remainingProjectionA": 103.78,
+      "remainingProjectionB": 88.59,
+      "forecastScoreA": 121.28,
+      "forecastScoreB": 100.83,
+      "forecastWinner": "Blumbo",
+      "forecastProbability": 0.757,
+      "startedAtCapture": true,
+      "lockedStarterCount": 3,
+      "forecastStatus": "complete",
+      "missingProjectionPlayers": [],
+      "missingGameStatusPlayers": [],
+      "currentScoreA": 17.5,
+      "currentScoreB": 12.24,
+      "finalScoreA": null,
+      "finalScoreB": null,
+      "winner": null,
+      "headline": "Blumbo leads maco71, and the projection gap is louder",
+      "analysis": "Blumbo is up 17.5-12.24 after Thursday and carries a 121.28-100.83 late outlook with a 75.7% win probability. Kenneth Walker III already supplied the 17.5; maco71 needs Bijan Robinson and the rest of the roster to turn the points-record résumé into actual Week 13 resistance.",
+      "keyPlayer": "Bijan Robinson",
+      "keyPlayerId": "9509",
+      "upsetPath": "maco71 needs to erase the live deficit and outperform the remaining-projection gap.",
+      "historyNote": "maco71 set the league’s 2025 single-season scoring record but remains without a title.",
+      "injuryWatch": [
+        "Matthew Stafford — listed Questionable"
+      ],
+      "suggestedSwaps": [],
+      "factIds": [
+        "2026:w13:m1:live-score:Blumbo",
+        "2026:w13:m1:live-score:maco71",
+        "2026:w13:m1:remaining:Blumbo",
+        "2026:w13:m1:remaining:maco71",
+        "2026:w13:m1:late-forecast",
+        "points:2025:maco71"
+      ]
+    },
+    {
+      "matchupId": 2,
+      "managerA": "martinch94",
+      "managerB": "pgorny",
+      "receiptEligible": false,
+      "outlookCurrentScoreA": 4.8,
+      "outlookCurrentScoreB": 0,
+      "remainingProjectionA": 88.04,
+      "remainingProjectionB": 98.07,
+      "forecastScoreA": 92.84,
+      "forecastScoreB": 98.07,
+      "forecastWinner": "pgorny",
+      "forecastProbability": 0.5721,
+      "startedAtCapture": true,
+      "lockedStarterCount": 1,
+      "forecastStatus": "complete",
+      "missingProjectionPlayers": [],
+      "missingGameStatusPlayers": [],
+      "currentScoreA": 4.8,
+      "currentScoreB": 0,
+      "finalScoreA": null,
+      "finalScoreB": null,
+      "winner": null,
+      "headline": "pgorny has the late edge over the reigning champ",
+      "analysis": "martinch94 has 4.8 points on the board, but pgorny is projected ahead 98.07-92.84 with a 57.21% probability. This is not a runaway; it is a four-quarter argument where one sharp lineup outcome can make everyone suddenly an amateur forensic accountant.",
+      "keyPlayer": "Jayden Daniels",
+      "keyPlayerId": "11566",
+      "upsetPath": "martinch94 needs to overcome pgorny’s remaining-projection advantage.",
+      "historyNote": "martinch94 is the reigning 2025 champion and a three-time champion.",
+      "injuryWatch": [
+        "Josh Jacobs — listed Questionable"
+      ],
+      "suggestedSwaps": [
+        {
+          "slot": "FLEX",
+          "starterId": "12534",
+          "starterName": "Kyle Monangai",
+          "alternativeId": "6130",
+          "alternativeName": "Devin Singletary",
+          "projectionDelta": 2.22,
+          "reason": "Higher current projection"
+        }
+      ],
+      "factIds": [
+        "2026:w13:m2:live-score:martinch94",
+        "2026:w13:m2:live-score:pgorny",
+        "2026:w13:m2:remaining:martinch94",
+        "2026:w13:m2:remaining:pgorny",
+        "2026:w13:m2:late-forecast",
+        "champion:2020"
+      ]
+    },
+    {
+      "matchupId": 3,
+      "managerA": "Archibaldo",
+      "managerB": "sidjunlee",
+      "receiptEligible": false,
+      "outlookCurrentScoreA": 0,
+      "outlookCurrentScoreB": 19,
+      "remainingProjectionA": 107.09,
+      "remainingProjectionB": 91.33,
+      "forecastScoreA": 107.09,
+      "forecastScoreB": 110.33,
+      "forecastWinner": "sidjunlee",
+      "forecastProbability": 0.5449,
+      "startedAtCapture": true,
+      "lockedStarterCount": 2,
+      "forecastStatus": "complete",
+      "missingProjectionPlayers": [],
+      "missingGameStatusPlayers": [],
+      "currentScoreA": 0,
+      "currentScoreB": 19,
+      "finalScoreA": null,
+      "finalScoreB": null,
+      "winner": null,
+      "headline": "sidjunlee’s 19-point head start barely separates a razor-thin matchup",
+      "analysis": "sidjunlee leads 19-0 and is projected to finish at 110.33 against Archibaldo’s 107.09, a 54.49% outlook. Blake Corum’s 12 points have done useful early work, but this remains close enough for the Sunday window to start auditing everyone’s emotional stability.",
+      "keyPlayer": "Brock Purdy",
+      "keyPlayerId": "8183",
+      "upsetPath": "Archibaldo needs his 107.09 remaining projection to overcome the 19-point live deficit.",
+      "historyNote": "Archibaldo has been treated harshly by the all-time expected-wins ledger.",
+      "injuryWatch": [
+        "DeVonta Smith — listed Questionable",
+        "Pat Freiermuth — listed Questionable"
+      ],
+      "suggestedSwaps": [],
+      "factIds": [
+        "2026:w13:m3:live-score:Archibaldo",
+        "2026:w13:m3:live-score:sidjunlee",
+        "2026:w13:m3:remaining:Archibaldo",
+        "2026:w13:m3:remaining:sidjunlee",
+        "2026:w13:m3:late-forecast",
+        "alltime:luck:Archibaldo"
+      ]
+    },
+    {
+      "matchupId": 4,
+      "managerA": "akaaashh",
+      "managerB": "jwislek_20",
+      "receiptEligible": false,
+      "outlookCurrentScoreA": 10,
+      "outlookCurrentScoreB": 17.1,
+      "remainingProjectionA": 106.36,
+      "remainingProjectionB": 90.8,
+      "forecastScoreA": 116.36,
+      "forecastScoreB": 107.9,
+      "forecastWinner": "akaaashh",
+      "forecastProbability": 0.6154,
+      "startedAtCapture": true,
+      "lockedStarterCount": 3,
+      "forecastStatus": "complete",
+      "missingProjectionPlayers": [],
+      "missingGameStatusPlayers": [],
+      "currentScoreA": 10,
+      "currentScoreB": 17.1,
+      "finalScoreA": null,
+      "finalScoreB": null,
+      "winner": null,
+      "headline": "akaaashh trails live but owns the better weekend setup",
+      "analysis": "jwislek_20 leads 17.1-10, fueled by Josh Downs’ 12.6, but akaaashh is projected to win 116.36-107.9 at 61.54%. Christian McCaffrey anchors the remaining slate, while Malik Nabers and Carnell Tate are both listed Questionable.",
+      "keyPlayer": "Joe Burrow",
+      "keyPlayerId": "6770",
+      "upsetPath": "jwislek_20 needs the live lead to hold while its remaining roster outperforms akaaashh’s projected edge.",
+      "historyNote": "jwislek_20 won the 2024 title and had the best 2025 regular-season record.",
+      "injuryWatch": [
+        "Malik Nabers — listed Questionable",
+        "Carnell Tate — listed Questionable",
+        "Joe Burrow — listed Questionable"
+      ],
+      "suggestedSwaps": [],
+      "factIds": [
+        "2026:w13:m4:live-score:akaaashh",
+        "2026:w13:m4:live-score:jwislek_20",
+        "2026:w13:m4:remaining:akaaashh",
+        "2026:w13:m4:remaining:jwislek_20",
+        "2026:w13:m4:late-forecast",
+        "champion:2024"
+      ]
+    },
+    {
+      "matchupId": 5,
+      "managerA": "Siccboi",
+      "managerB": "vpitello34",
+      "receiptEligible": false,
+      "outlookCurrentScoreA": 7.2,
+      "outlookCurrentScoreB": 4.9,
+      "remainingProjectionA": 117.64,
+      "remainingProjectionB": 102.67,
+      "forecastScoreA": 124.84,
+      "forecastScoreB": 107.57,
+      "forecastWinner": "Siccboi",
+      "forecastProbability": 0.723,
+      "startedAtCapture": true,
+      "lockedStarterCount": 2,
+      "forecastStatus": "complete",
+      "missingProjectionPlayers": [],
+      "missingGameStatusPlayers": [],
+      "currentScoreA": 7.2,
+      "currentScoreB": 4.9,
+      "finalScoreA": null,
+      "finalScoreB": null,
+      "winner": null,
+      "headline": "Siccboi’s outlook is the loudest one on the board",
+      "analysis": "Siccboi leads 7.2-4.9 and projects for 124.84 against vpitello34’s 107.57, good for a 72.3% probability. Rashee Rice already posted 7.2, and Bucky Irving’s 19.43 projection keeps the pressure on. vpitello34 has Jahmyr Gibbs projected for 25.05, so the door is unlocked—just not wide open.",
+      "keyPlayer": "Jahmyr Gibbs",
+      "keyPlayerId": "9221",
+      "upsetPath": "vpitello34 needs Gibbs and the remaining lineup to close both the live and projected gaps.",
+      "historyNote": "vpitello34 owns the best active-manager career win percentage.",
+      "injuryWatch": [
+        "Harold Fannin Jr. — listed Questionable",
+        "Mike Evans — listed Questionable",
+        "David Montgomery — listed Questionable",
+        "Marvin Harrison Jr. — listed Questionable",
+        "Jordan Addison — listed Questionable"
+      ],
+      "suggestedSwaps": [],
+      "factIds": [
+        "2026:w13:m5:live-score:Siccboi",
+        "2026:w13:m5:live-score:vpitello34",
+        "2026:w13:m5:remaining:Siccboi",
+        "2026:w13:m5:remaining:vpitello34",
+        "2026:w13:m5:late-forecast",
+        "alltime:winpct:vpitello34"
+      ]
+    },
+    {
+      "matchupId": 6,
+      "managerA": "cuch",
+      "managerB": "turi70",
+      "receiptEligible": false,
+      "outlookCurrentScoreA": 0,
+      "outlookCurrentScoreB": 0,
+      "remainingProjectionA": null,
+      "remainingProjectionB": 112.62,
+      "forecastScoreA": null,
+      "forecastScoreB": 112.62,
+      "forecastWinner": null,
+      "forecastProbability": null,
+      "startedAtCapture": false,
+      "lockedStarterCount": 0,
+      "forecastStatus": "incomplete",
+      "missingProjectionPlayers": [
+        {
+          "id": "BAL",
+          "name": "Player BAL",
+          "slot": "DEF",
+          "position": "DEF",
+          "injuryStatus": null,
+          "manager": "cuch",
+          "side": "A"
+        }
+      ],
+      "missingGameStatusPlayers": [
+        {
+          "id": "BAL",
+          "name": "Player BAL",
+          "slot": "DEF",
+          "position": "DEF",
+          "injuryStatus": null,
+          "manager": "cuch",
+          "side": "A"
+        }
+      ],
+      "currentScoreA": 0,
+      "currentScoreB": 0,
+      "finalScoreA": null,
+      "finalScoreB": null,
+      "winner": null,
+      "headline": "cuch vs. turi70: forecast pending",
+      "analysis": "At capture, cuch had 0.00 points and turi70 had 0.00. An estimated final, winner lean and probability are withheld because NFL game-status data is incomplete.",
+      "keyPlayer": "Jaxon Smith-Njigba",
+      "keyPlayerId": "9488",
+      "upsetPath": "",
+      "historyNote": "",
+      "injuryWatch": [
+        "Cam Skattebo — listed Out",
+        "Matthew Golden — listed Questionable",
+        "Christian Watson — listed Questionable",
+        "Tee Higgins — listed Questionable"
+      ],
+      "suggestedSwaps": [
+        {
+          "slot": "RB",
+          "starterId": "12481",
+          "starterName": "Cam Skattebo",
+          "alternativeId": "4199",
+          "alternativeName": "Aaron Jones Sr.",
+          "projectionDelta": 10.8,
+          "reason": "Cam Skattebo is listed Out"
+        }
+      ],
+      "factIds": [
+        "2026:w13:m6:live-score:cuch",
+        "2026:w13:m6:live-score:turi70",
+        "2026:w13:m6:remaining:cuch",
+        "2026:w13:m6:remaining:turi70",
+        "2026:w13:m6:late-forecast"
+      ]
+    }
+  ],
+  "storylines": [
+    {
+      "title": "The title defense opens with a deficit",
+      "body": "martinch94 has 4.8 Thursday points, but pgorny holds the 57.21% late-outlook edge. The reigning champion is not buried; the crown just has to spend the weekend doing paperwork.",
+      "subjects": [
+        "martinch94",
+        "pgorny"
+      ],
+      "factIds": [
+        "2026:w13:m2:live-score:martinch94",
+        "2026:w13:m2:live-score:pgorny",
+        "2026:w13:m2:late-forecast",
+        "champion:2025",
+        "titles:martinch94"
+      ]
+    },
+    {
+      "title": "Questionable tags are all over the board",
+      "body": "Several key starters are listed Questionable, including Malik Nabers, Carnell Tate, Joe Burrow, Christian Watson, Tee Higgins, Mike Evans, and multiple vpitello34 starters. Availability remains uncertain as of this snapshot.",
+      "subjects": [
+        "akaaashh",
+        "jwislek_20",
+        "turi70",
+        "Siccboi"
+      ],
+      "factIds": [
+        "2026:w13:m4:remaining:akaaashh",
+        "2026:w13:m4:remaining:jwislek_20",
+        "2026:w13:m5:remaining:Siccboi",
+        "2026:w13:m6:remaining:turi70"
+      ]
+    },
+    {
+      "title": "One matchup refuses to be projected",
+      "body": "cuch–turi70 is the lone incomplete forecast: BAL DEF is missing supplied game-status and projection data. No cleverness can turn a blank field into a responsible probability.",
+      "subjects": [
+        "cuch",
+        "turi70"
+      ],
+      "factIds": [
+        "2026:w13:m6:live-score:cuch",
+        "2026:w13:m6:live-score:turi70",
+        "2026:w13:m6:late-forecast"
+      ]
+    }
+  ],
+  "awards": [],
+  "receipts": null,
+  "forecastContext": {
+    "mode": "late_outlook",
+    "capturedAt": "2026-12-04T22:25:20.683Z",
+    "sourceSnapshotId": "farmhood-2026-week-13-live-fc66338b2ea4a61d",
+    "knownScoringIncluded": true,
+    "receiptEligible": false
+  },
+  "lineupSnapshot": {
+    "capturedAt": "2026-12-04T22:25:20.683Z",
+    "teams": [
+      {
+        "name": "Blumbo",
+        "rosterId": 1,
+        "starterIds": [
+          "9758",
+          "8138",
+          "8151",
+          "13394",
+          "13298",
+          "5844",
+          "10219",
+          "13345",
+          "3451",
+          "SF"
+        ],
+        "lineupHash": "9758.8138.8151.13394.13298.5844.10219.13345.3451.SF",
+        "projection": 121.28,
+        "currentScore": 17.5,
+        "remainingProjection": 103.78,
+        "forecastScore": 121.28,
+        "startedAtCapture": true,
+        "lockedStarterCount": 1,
+        "forecastStatus": "complete",
+        "missingProjectionPlayers": [],
+        "missingGameStatusPlayers": [],
+        "receiptEligible": false
+      },
+      {
+        "name": "akaaashh",
+        "rosterId": 2,
+        "starterIds": [
+          "7523",
+          "4034",
+          "7611",
+          "11632",
+          "11646",
+          "8131",
+          "13279",
+          "13281",
+          "1264",
+          "HOU"
+        ],
+        "lineupHash": "7523.4034.7611.11632.11646.8131.13279.13281.1264.HOU",
+        "projection": 116.36,
+        "currentScore": 10,
+        "remainingProjection": 106.36,
+        "forecastScore": 116.36,
+        "startedAtCapture": true,
+        "lockedStarterCount": 1,
+        "forecastStatus": "complete",
+        "missingProjectionPlayers": [],
+        "missingGameStatusPlayers": [],
+        "receiptEligible": false
+      },
+      {
+        "name": "Archibaldo",
+        "rosterId": 3,
+        "starterIds": [
+          "3294",
+          "12495",
+          "12507",
+          "6786",
+          "7525",
+          "7600",
+          "12533",
+          "7543",
+          "1945",
+          "DEN"
+        ],
+        "lineupHash": "3294.12495.12507.6786.7525.7600.12533.7543.1945.DEN",
+        "projection": 107.09,
+        "currentScore": 0,
+        "remainingProjection": 107.09,
+        "forecastScore": 107.09,
+        "startedAtCapture": false,
+        "lockedStarterCount": 0,
+        "forecastStatus": "complete",
+        "missingProjectionPlayers": [],
+        "missingGameStatusPlayers": [],
+        "receiptEligible": false
+      },
+      {
+        "name": "jwislek_20",
+        "rosterId": 4,
+        "starterIds": [
+          "6770",
+          "8408",
+          "8132",
+          "7564",
+          "8144",
+          "5001",
+          "9500",
+          "13337",
+          "11533",
+          "BUF"
+        ],
+        "lineupHash": "6770.8408.8132.7564.8144.5001.9500.13337.11533.BUF",
+        "projection": 107.9,
+        "currentScore": 17.1,
+        "remainingProjection": 90.8,
+        "forecastScore": 107.9,
+        "startedAtCapture": true,
+        "lockedStarterCount": 2,
+        "forecastStatus": "complete",
+        "missingProjectionPlayers": [],
+        "missingGameStatusPlayers": [],
+        "receiptEligible": false
+      },
+      {
+        "name": "cuch",
+        "rosterId": 5,
+        "starterIds": [
+          "1166",
+          "7588",
+          "12481",
+          "12501",
+          "12519",
+          "4217",
+          "5967",
+          "9488",
+          "7839",
+          "BAL"
+        ],
+        "lineupHash": "1166.7588.12481.12501.12519.4217.5967.9488.7839.BAL",
+        "projection": null,
+        "currentScore": 0,
+        "remainingProjection": null,
+        "forecastScore": null,
+        "startedAtCapture": false,
+        "lockedStarterCount": 0,
+        "forecastStatus": "incomplete",
+        "missingProjectionPlayers": [
+          {
+            "id": "BAL",
+            "name": "Player BAL",
+            "slot": "DEF",
+            "position": "DEF",
+            "injuryStatus": null
+          }
+        ],
+        "missingGameStatusPlayers": [
+          {
+            "id": "BAL",
+            "name": "Player BAL",
+            "slot": "DEF",
+            "position": "DEF",
+            "injuryStatus": null
+          }
+        ],
+        "receiptEligible": false
+      },
+      {
+        "name": "martinch94",
+        "rosterId": 6,
+        "starterIds": [
+          "11560",
+          "9224",
+          "9753",
+          "12718",
+          "12526",
+          "13322",
+          "7021",
+          "12534",
+          "7042",
+          "TB"
+        ],
+        "lineupHash": "11560.9224.9753.12718.12526.13322.7021.12534.7042.TB",
+        "projection": 92.84,
+        "currentScore": 4.8,
+        "remainingProjection": 88.04,
+        "forecastScore": 92.84,
+        "startedAtCapture": true,
+        "lockedStarterCount": 1,
+        "forecastStatus": "complete",
+        "missingProjectionPlayers": [],
+        "missingGameStatusPlayers": [],
+        "receiptEligible": false
+      },
+      {
+        "name": "turi70",
+        "rosterId": 7,
+        "starterIds": [
+          "4943",
+          "6790",
+          "4866",
+          "6794",
+          "9501",
+          "4993",
+          "8167",
+          "6801",
+          "11539",
+          "MIN"
+        ],
+        "lineupHash": "4943.6790.4866.6794.9501.4993.8167.6801.11539.MIN",
+        "projection": 112.62,
+        "currentScore": 0,
+        "remainingProjection": 112.62,
+        "forecastScore": 112.62,
+        "startedAtCapture": false,
+        "lockedStarterCount": 0,
+        "forecastStatus": "complete",
+        "missingProjectionPlayers": [],
+        "missingGameStatusPlayers": [],
+        "receiptEligible": false
+      },
+      {
+        "name": "Siccboi",
+        "rosterId": 8,
+        "starterIds": [
+          "3163",
+          "11584",
+          "7594",
+          "10229",
+          "8112",
+          "12506",
+          "2449",
+          "2216",
+          "13968",
+          "PHI"
+        ],
+        "lineupHash": "3163.11584.7594.10229.8112.12506.2449.2216.13968.PHI",
+        "projection": 124.84,
+        "currentScore": 7.2,
+        "remainingProjection": 117.64,
+        "forecastScore": 124.84,
+        "startedAtCapture": true,
+        "lockedStarterCount": 1,
+        "forecastStatus": "complete",
+        "missingProjectionPlayers": [],
+        "missingGameStatusPlayers": [],
+        "receiptEligible": false
+      },
+      {
+        "name": "maco71",
+        "rosterId": 9,
+        "starterIds": [
+          "421",
+          "9509",
+          "8150",
+          "4983",
+          "7569",
+          "9484",
+          "12512",
+          "11620",
+          "11792",
+          "PIT"
+        ],
+        "lineupHash": "421.9509.8150.4983.7569.9484.12512.11620.11792.PIT",
+        "projection": 100.83,
+        "currentScore": 12.24,
+        "remainingProjection": 88.59,
+        "forecastScore": 100.83,
+        "startedAtCapture": true,
+        "lockedStarterCount": 2,
+        "forecastStatus": "complete",
+        "missingProjectionPlayers": [],
+        "missingGameStatusPlayers": [],
+        "receiptEligible": false
+      },
+      {
+        "name": "pgorny",
+        "rosterId": 10,
+        "starterIds": [
+          "11566",
+          "5850",
+          "4663",
+          "12514",
+          "8148",
+          "10859",
+          "5947",
+          "11637",
+          "11786",
+          "GB"
+        ],
+        "lineupHash": "11566.5850.4663.12514.8148.10859.5947.11637.11786.GB",
+        "projection": 98.07,
+        "currentScore": 0,
+        "remainingProjection": 98.07,
+        "forecastScore": 98.07,
+        "startedAtCapture": false,
+        "lockedStarterCount": 0,
+        "forecastStatus": "complete",
+        "missingProjectionPlayers": [],
+        "missingGameStatusPlayers": [],
+        "receiptEligible": false
+      },
+      {
+        "name": "sidjunlee",
+        "rosterId": 11,
+        "starterIds": [
+          "8183",
+          "11586",
+          "8228",
+          "7547",
+          "5846",
+          "8130",
+          "11635",
+          "11783",
+          "2020",
+          "KC"
+        ],
+        "lineupHash": "8183.11586.8228.7547.5846.8130.11635.11783.2020.KC",
+        "projection": 110.33,
+        "currentScore": 19,
+        "remainingProjection": 91.33,
+        "forecastScore": 110.33,
+        "startedAtCapture": true,
+        "lockedStarterCount": 2,
+        "forecastStatus": "complete",
+        "missingProjectionPlayers": [],
+        "missingGameStatusPlayers": [],
+        "receiptEligible": false
+      },
+      {
+        "name": "vpitello34",
+        "rosterId": 12,
+        "starterIds": [
+          "4984",
+          "9221",
+          "5892",
+          "8137",
+          "11628",
+          "1466",
+          "7526",
+          "9756",
+          "6650",
+          "CIN"
+        ],
+        "lineupHash": "4984.9221.5892.8137.11628.1466.7526.9756.6650.CIN",
+        "projection": 107.57,
+        "currentScore": 4.9,
+        "remainingProjection": 102.67,
+        "forecastScore": 107.57,
+        "startedAtCapture": true,
+        "lockedStarterCount": 1,
+        "forecastStatus": "complete",
+        "missingProjectionPlayers": [],
+        "missingGameStatusPlayers": [],
+        "receiptEligible": false
+      }
+    ]
+  },
+  "source": {
+    "snapshotId": "farmhood-2026-week-13-live-fc66338b2ea4a61d",
+    "predictionId": "farmhood-2026-week-13-late",
+    "predictionKind": "late_forecast",
+    "dataAsOf": "2026-12-04T22:25:20.683Z",
+    "promptVersion": "farmhood-press-v3-late-outlook",
+    "model": "gpt-5.6-terra",
+    "responseId": "resp_099cceedccebaff6016b133dd1b1c887d1afed8be70ee68237",
+    "usage": {
+      "inputTokens": 7485,
+      "cachedInputTokens": 0,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 1855,
+      "reasoningTokens": 0,
+      "totalTokens": 9340,
+      "estimatedCostUsd": 0.03723,
+      "pricingAsOf": "2026-11-10",
+      "preflight": {
+        "requestCharacters": 27229,
+        "localInputTokenEstimate": 8029,
+        "exactInputTokens": 7485,
+        "maxOutputTokens": 2300,
+        "maximumEstimatedCostUsd": 0.046312,
+        "configuredCostLimitUsd": 0.065,
+        "policyMaximumCostUsd": 0.065
+      },
+      "model": "gpt-5.6-terra"
+    }
+  },
+  "factCheck": {
+    "status": "passed",
+    "snapshotId": "farmhood-2026-week-13-live-fc66338b2ea4a61d",
+    "projectionCoverage": 0.9917,
+    "matchupsReconciled": 6
+  },
+  "tags": [
+    "Weekend Outlook",
+    "Week 13",
+    "Lineup Watch"
+  ]
+}

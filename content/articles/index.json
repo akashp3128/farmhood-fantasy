@@ -1,8 +1,174 @@
 {
   "schemaVersion": 1,
-  "featuredArticleId": "2026-week-12-late-preview",
-  "updatedAt": "2026-11-27T23:20:08.459Z",
+  "featuredArticleId": "2026-week-14-late-preview",
+  "updatedAt": "2026-12-12T07:33:40.838Z",
   "articles": [
+    {
+      "articleId": "2026-week-14-late-preview",
+      "path": "content/articles/2026/week-14-late-preview.json",
+      "type": "week_late_preview",
+      "edition": "Weekend Outlook",
+      "season": 2026,
+      "week": 14,
+      "status": "published",
+      "title": "Weekend Outlook: Thursday Has Spoken, and It Chose Chaos",
+      "dek": "Known points are on the board, six Week 14 matchups remain live, and the projections have left several managers arguing with spreadsheets.",
+      "publishedAt": "2026-12-12T07:33:40.838Z",
+      "dataAsOf": "2026-12-12T07:33:40.838Z",
+      "forecastContext": {
+        "mode": "late_outlook",
+        "capturedAt": "2026-12-12T07:33:40.838Z",
+        "sourceSnapshotId": "farmhood-2026-week-14-live-633a1bcd2ed1d884",
+        "knownScoringIncluded": true,
+        "receiptEligible": false
+      },
+      "storylines": [
+        "The Thursday lead belongs to turi70",
+        "cuch and vpitello34 are separated by less than a point",
+        "The title defense gets a live test"
+      ],
+      "tags": [
+        "Weekend Outlook",
+        "Week 14",
+        "Lineup Watch"
+      ]
+    },
+    {
+      "articleId": "2026-week-14-waiver-recap",
+      "path": "content/articles/2026/week-14-waiver-recap.json",
+      "type": "week_waiver_recap",
+      "edition": "Waiver Wire",
+      "season": 2026,
+      "week": 14,
+      "status": "published",
+      "title": "Week 14 Waiver Wire: 1 Claim, 13 Free-Agent Moves",
+      "dek": "Sleeper recorded 14 completed transactions: 1 waiver claim and 13 free-agent moves, covering 10 adds and 10 drops.",
+      "publishedAt": "2026-12-10T08:47:30.408Z",
+      "dataAsOf": "2026-12-10T08:47:30.408Z",
+      "storylines": [
+        "akaaashh led the transaction count",
+        "1 successful waiver claim",
+        "RB led the add board"
+      ],
+      "tags": [
+        "Waiver Wire",
+        "Week 14",
+        "Transactions"
+      ]
+    },
+    {
+      "articleId": "2026-week-13-recap",
+      "path": "content/articles/2026/week-13-recap.json",
+      "type": "week_recap",
+      "edition": "Postgame Edition",
+      "season": 2026,
+      "week": 13,
+      "status": "published",
+      "title": "Week 13 Recap: cuch Escapes by 0.90 While the Rest of the League Supplies Evidence",
+      "dek": "Six finals, one near-heist, and pgorny’s lineup filing a formal complaint against itself.",
+      "publishedAt": "2026-12-09T01:14:47.291Z",
+      "dataAsOf": "2026-12-09T01:14:47.291Z",
+      "forecastContext": {
+        "mode": "late_outlook_baseline",
+        "capturedAt": "2026-12-04T22:25:20.683Z",
+        "sourceSnapshotId": "farmhood-2026-week-13-live-fc66338b2ea4a61d",
+        "knownScoringIncluded": true,
+        "receiptEligible": false
+      },
+      "storylines": [
+        "The late outlook stays in the archive, not the receipt book",
+        "Listed Questionable, decisively productive",
+        "The closest game belonged to the commissioner"
+      ],
+      "tags": [
+        "Recap",
+        "Week 13",
+        "Lineup Watch"
+      ]
+    },
+    {
+      "articleId": "2026-week-13-late-preview",
+      "path": "content/articles/2026/week-13-late-preview.json",
+      "type": "week_late_preview",
+      "edition": "Weekend Outlook",
+      "season": 2026,
+      "week": 13,
+      "status": "published",
+      "title": "Week 13 Weekend Outlook: Thursday Has Spoken, and It Chose Chaos",
+      "dek": "Known Thursday scoring is on the board; five matchups have complete late projections, while cuch–turi70 is awaiting BAL DEF status and projection data.",
+      "publishedAt": "2026-12-04T22:25:20.683Z",
+      "dataAsOf": "2026-12-04T22:25:20.683Z",
+      "forecastContext": {
+        "mode": "late_outlook",
+        "capturedAt": "2026-12-04T22:25:20.683Z",
+        "sourceSnapshotId": "farmhood-2026-week-13-live-fc66338b2ea4a61d",
+        "knownScoringIncluded": true,
+        "receiptEligible": false
+      },
+      "storylines": [
+        "The title defense opens with a deficit",
+        "Questionable tags are all over the board",
+        "One matchup refuses to be projected"
+      ],
+      "tags": [
+        "Weekend Outlook",
+        "Week 13",
+        "Lineup Watch"
+      ]
+    },
+    {
+      "articleId": "2026-week-13-waiver-recap",
+      "path": "content/articles/2026/week-13-waiver-recap.json",
+      "type": "week_waiver_recap",
+      "edition": "Waiver Wire",
+      "season": 2026,
+      "week": 13,
+      "status": "published",
+      "title": "Week 13 Waiver Wire: 1 Claim, 17 Free-Agent Moves",
+      "dek": "Sleeper recorded 18 completed transactions: 1 waiver claim and 17 free-agent moves, covering 14 adds and 12 drops.",
+      "publishedAt": "2026-12-03T20:30:32.074Z",
+      "dataAsOf": "2026-12-03T20:30:32.074Z",
+      "storylines": [
+        "Blumbo led the transaction count",
+        "1 successful waiver claim",
+        "DEF and RB and WR led the add board"
+      ],
+      "tags": [
+        "Waiver Wire",
+        "Week 13",
+        "Transactions"
+      ]
+    },
+    {
+      "articleId": "2026-week-12-recap",
+      "path": "content/articles/2026/week-12-recap.json",
+      "type": "week_recap",
+      "edition": "Postgame Edition",
+      "season": 2026,
+      "week": 12,
+      "status": "published",
+      "title": "Week 12 Recap: Six Finals, Zero Mercy",
+      "dek": "Siccboi posted the week’s top score, Blumbo detonated sidjunlee, and the reigning champ learned that an Out-listed tight end is not a bold contrarian play.",
+      "publishedAt": "2026-12-02T13:02:16.486Z",
+      "dataAsOf": "2026-12-02T13:02:16.486Z",
+      "forecastContext": {
+        "mode": "late_outlook_baseline",
+        "capturedAt": "2026-11-27T23:20:08.459Z",
+        "sourceSnapshotId": "farmhood-2026-week-12-live-91a2a35aece5a3cc",
+        "knownScoringIncluded": true,
+        "receiptEligible": false
+      },
+      "storylines": [
+        "Siccboi owns the scoreboard",
+        "Blumbo brought a demolition permit",
+        "Archibaldo’s rare comfort cushion"
+      ],
+      "tags": [
+        "Recap",
+        "Week 12",
+        "Lineup Watch"
+      ]
+    },
     {
       "articleId": "2026-week-12-late-preview",
       "path": "content/articles/2026/week-12-late-preview.json",
