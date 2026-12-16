@@ -1,0 +1,216 @@
+{
+  "schemaVersion": 1,
+  "articleId": "2026-week-14-recap",
+  "type": "week_recap",
+  "season": 2026,
+  "week": 14,
+  "generatedAt": "2026-12-16T07:20:36.301Z",
+  "dataAsOf": "2026-12-16T07:20:36.301Z",
+  "responseId": "resp_04d0836e91732ac7016b223bc5507887d1ac0a12f71065de36",
+  "model": "gpt-5.6-terra",
+  "usage": {
+    "inputTokens": 7467,
+    "cachedInputTokens": 0,
+    "cacheWriteInputTokens": 0,
+    "outputTokens": 2006,
+    "reasoningTokens": 0,
+    "totalTokens": 9473,
+    "estimatedCostUsd": 0.039006,
+    "pricingAsOf": "2026-11-10",
+    "preflight": {
+      "requestCharacters": 25985,
+      "localInputTokenEstimate": 7671,
+      "exactInputTokens": 7467,
+      "maxOutputTokens": 2600,
+      "maximumEstimatedCostUsd": 0.049868,
+      "configuredCostLimitUsd": 0.07,
+      "policyMaximumCostUsd": 0.07
+    },
+    "model": "gpt-5.6-terra"
+  },
+  "kind": "farmhood_press_copy_recovery",
+  "publicationStatus": "not_published",
+  "semanticValidation": {
+    "status": "rejected",
+    "error": "Late-outlook copy must not describe an original pick or prediction."
+  },
+  "structuredCopy": {
+    "title": "Week 14 Recap: Siccboi Drops 150, cuch Makes It Loud",
+    "dek": "Six final scores, several projections embarrassed, and one late outlook that remains firmly off the prediction-receipt ledger.",
+    "lead": [
+      "Week 14 is final, and Siccboi owned the loudest box score: 150.04 points in a 34.36-point win over sidjunlee. Chuba Hubbard’s 38.5 and Jared Goff’s 25.84 did the heavy lifting, while Mike Evans was listed Questionable and contributed 2.3—the rare roster spot that survived a demolition anyway.",
+      "cuch also brought a flamethrower, beating vpitello34 145.34-108.64 behind 38.6 from Jaxon Smith-Njigba and 23.4 from Matthew Golden. The commissioner did not seek consensus; he submitted evidence.",
+      "No original pregame forecast was published. The Week 14 Weekend Outlook arrived after scoring began, was not receipt-eligible, and is not being graded as an original prediction."
+    ],
+    "pullQuote": "“The projections had opinions. Week 14 filed them under ‘suggestions.’”",
+    "keyStat": {
+      "label": "Week’s top score",
+      "value": "150.04",
+      "note": "Siccboi defeated sidjunlee 150.04-115.68."
+    },
+    "matchups": [
+      {
+        "matchupId": 1,
+        "headline": "pgorny 116.36, maco71 86.86",
+        "analysis": "pgorny won by 29.50 as Jameson Williams posted 28.5 and Jakobi Meyers added 19.3. maco71 got 17.16 from Bo Nix and 16.5 from DJ Moore, but Brenton Strange’s zero left the points-record holder searching the cushions for offense.",
+        "upsetPath": "",
+        "historyNote": "maco71 set the league single-season scoring record in 2025 but remains without a championship.",
+        "factIds": [
+          "2026:w14:m1:final-score:maco71",
+          "2026:w14:m1:final-score:pgorny",
+          "2026:w14:m1:starter-scoring",
+          "points:2025:maco71",
+          "titles:maco71"
+        ]
+      },
+      {
+        "matchupId": 2,
+        "headline": "Blumbo 123.76, Archibaldo 86.44",
+        "analysis": "Blumbo handled business by 37.32. James Cook III scored 25.2, Zay Flowers supplied 16.8, and even a 9 from Kenneth Walker III could not interrupt the rout. Archibaldo received 17.2 from Tre Tucker but got a zero from DeVonta Smith—the sort of lineup plot twist the expected-wins ledger would probably call familiar.",
+        "upsetPath": "",
+        "historyNote": "Archibaldo has long been treated harshly by the all-time expected-wins ledger.",
+        "factIds": [
+          "2026:w14:m2:final-score:Blumbo",
+          "2026:w14:m2:final-score:Archibaldo",
+          "2026:w14:m2:starter-scoring",
+          "alltime:luck:Archibaldo"
+        ]
+      },
+      {
+        "matchupId": 3,
+        "headline": "martinch94 123.68, jwislek_20 105.48",
+        "analysis": "The reigning champion won by 18.20, with Cade Otton’s 17 and Chase Brown’s 19 punching well above their listed projections. jwislek_20 got 24.1 from Chris Olave, but Joe Burrow’s 14.68 left the comeback machinery short on fuel.",
+        "upsetPath": "",
+        "historyNote": "martinch94 is a three-time champion and the reigning 2025 champion.",
+        "factIds": [
+          "2026:w14:m3:final-score:jwislek_20",
+          "2026:w14:m3:final-score:martinch94",
+          "2026:w14:m3:starter-scoring",
+          "champion:2020",
+          "champion:2021",
+          "champion:2025"
+        ]
+      },
+      {
+        "matchupId": 4,
+        "headline": "Siccboi 150.04, sidjunlee 115.68",
+        "analysis": "Siccboi posted the week’s highest score and won by 34.36. Hubbard exploded for 38.5, Goff delivered 25.84, and a 2.3 from Mike Evans—listed Questionable—became irrelevant background noise. sidjunlee’s Brock Purdy, Amon-Ra St. Brown and Cairo Santos all reached double digits; the opponent simply brought a weather event.",
+        "upsetPath": "",
+        "historyNote": "Siccboi won the 2015 Founders Era title.",
+        "factIds": [
+          "2026:w14:m4:final-score:Siccboi",
+          "2026:w14:m4:final-score:sidjunlee",
+          "2026:w14:m4:starter-scoring",
+          "champion:2015"
+        ]
+      },
+      {
+        "matchupId": 5,
+        "headline": "akaaashh 133.40, turi70 101.74",
+        "analysis": "akaaashh turned a 31.66-point win into a two-man production: Anthony Richardson Sr. scored 26.5 and Carnell Tate added 20.2. turi70 got 21.54 from Cam Ward, but Saquon Barkley’s 5.6 made the final feel like a very expensive typo.",
+        "upsetPath": "",
+        "historyNote": "turi70 finished 2-12 in 2025.",
+        "factIds": [
+          "2026:w14:m5:final-score:akaaashh",
+          "2026:w14:m5:final-score:turi70",
+          "2026:w14:m5:starter-scoring",
+          "record:2025:turi70"
+        ]
+      },
+      {
+        "matchupId": 6,
+        "headline": "cuch 145.34, vpitello34 108.64",
+        "analysis": "cuch won by 36.70, powered by 38.6 from Jaxon Smith-Njigba and 23.4 from Matthew Golden. Josh Allen gave vpitello34 35.14 and Travis Kelce added 19.5, but Jahmyr Gibbs was listed Out and scored zero. Even the best active-manager career win percentage cannot negotiate with that math.",
+        "upsetPath": "",
+        "historyNote": "vpitello34 owns the best active-manager career win percentage and won the 2016 title.",
+        "factIds": [
+          "2026:w14:m6:final-score:cuch",
+          "2026:w14:m6:final-score:vpitello34",
+          "2026:w14:m6:starter-scoring",
+          "alltime:winpct:vpitello34",
+          "champion:2016"
+        ]
+      }
+    ],
+    "storylines": [
+      {
+        "title": "Siccboi claims the weekly headline",
+        "body": "Siccboi’s 150.04 was the top score of Week 14, driven by Chuba Hubbard’s 38.5 and Jared Goff’s 25.84 in a 150.04-115.68 win over sidjunlee.",
+        "subjects": [
+          "Siccboi",
+          "sidjunlee"
+        ],
+        "factIds": [
+          "2026:w14:m4:final-score:Siccboi",
+          "2026:w14:m4:final-score:sidjunlee",
+          "2026:w14:m4:starter-scoring"
+        ]
+      },
+      {
+        "title": "The commissioner’s offense arrives fully charged",
+        "body": "cuch posted 145.34 against vpitello34, with Jaxon Smith-Njigba’s 38.6 and Matthew Golden’s 23.4 providing the main voltage.",
+        "subjects": [
+          "cuch",
+          "vpitello34"
+        ],
+        "factIds": [
+          "2026:w14:m6:final-score:cuch",
+          "2026:w14:m6:final-score:vpitello34",
+          "2026:w14:m6:starter-scoring",
+          "role:commissioner"
+        ]
+      },
+      {
+        "title": "The title defense remains annoyingly operational",
+        "body": "martinch94 beat jwislek_20 123.68-105.48, receiving 17 points from Cade Otton and 19 from Chase Brown.",
+        "subjects": [
+          "martinch94",
+          "jwislek_20"
+        ],
+        "factIds": [
+          "2026:w14:m3:final-score:jwislek_20",
+          "2026:w14:m3:final-score:martinch94",
+          "2026:w14:m3:starter-scoring",
+          "champion:2025",
+          "titles:martinch94"
+        ]
+      }
+    ],
+    "awards": [
+      {
+        "title": "The Wrecking Ball",
+        "recipient": "Siccboi",
+        "body": "Week-high 150.04, a 34.36-point win, and 38.5 from Chuba Hubbard. That is not a matchup; that is a zoning issue.",
+        "factIds": [
+          "2026:w14:m4:final-score:Siccboi",
+          "2026:w14:m4:final-score:sidjunlee",
+          "2026:w14:m4:starter-scoring"
+        ]
+      },
+      {
+        "title": "Commissioner’s Stamp of Approval",
+        "recipient": "cuch",
+        "body": "Jaxon Smith-Njigba’s 38.6 and Matthew Golden’s 23.4 helped produce 145.34 points against vpitello34.",
+        "factIds": [
+          "2026:w14:m6:final-score:cuch",
+          "2026:w14:m6:final-score:vpitello34",
+          "2026:w14:m6:starter-scoring",
+          "role:commissioner"
+        ]
+      },
+      {
+        "title": "The ‘Please Explain the Zero’ Ribbon",
+        "recipient": "maco71",
+        "body": "maco71 scored 86.86 in a loss to pgorny despite 17.16 from Bo Nix and 16.5 from DJ Moore; Brenton Strange supplied zero.",
+        "factIds": [
+          "2026:w14:m1:final-score:maco71",
+          "2026:w14:m1:final-score:pgorny",
+          "2026:w14:m1:starter-scoring"
+        ]
+      }
+    ]
+  },
+  "normalization": {
+    "corrections": []
+  }
+}
