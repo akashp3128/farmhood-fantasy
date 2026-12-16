@@ -1,17 +1,45 @@
 {
   "schemaVersion": 1,
   "pricingAsOf": "2026-11-10",
-  "updatedAt": "2026-12-12T07:33:40.838Z",
+  "updatedAt": "2026-12-16T07:20:36.301Z",
   "totals": {
-    "requests": 17,
-    "inputTokens": 113770,
+    "requests": 18,
+    "inputTokens": 121237,
     "cachedInputTokens": 0,
     "cacheWriteInputTokens": 0,
-    "outputTokens": 32510,
-    "totalTokens": 146280,
-    "estimatedCostUsd": 0.61766
+    "outputTokens": 34516,
+    "totalTokens": 155753,
+    "estimatedCostUsd": 0.656666
   },
   "entries": [
+    {
+      "id": "resp_04d0836e91732ac7016b223bc5507887d1ac0a12f71065de36",
+      "articleId": "2026-week-14-recap",
+      "type": "week_recap",
+      "season": 2026,
+      "week": 14,
+      "generatedAt": "2026-12-16T07:20:36.301Z",
+      "model": "gpt-5.6-terra",
+      "outcome": "rejected",
+      "failure": "Late-outlook copy must not describe an original pick or prediction.",
+      "inputTokens": 7467,
+      "cachedInputTokens": 0,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 2006,
+      "reasoningTokens": 0,
+      "totalTokens": 9473,
+      "estimatedCostUsd": 0.039006,
+      "pricingAsOf": "2026-11-10",
+      "preflight": {
+        "requestCharacters": 25985,
+        "localInputTokenEstimate": 7671,
+        "exactInputTokens": 7467,
+        "maxOutputTokens": 2600,
+        "maximumEstimatedCostUsd": 0.049868,
+        "configuredCostLimitUsd": 0.07,
+        "policyMaximumCostUsd": 0.07
+      }
+    },
     {
       "id": "resp_065f1bc8feded2a1016b1cf8d6421487d28f168fdc77fde137",
       "articleId": "2026-week-14-late-preview",
