@@ -4,8 +4,8 @@
   "leagueId": "1377086848295260160",
   "currency": "USD",
   "status": {
-    "currentWeek": 13,
-    "completedThroughWeek": 13,
+    "currentWeek": 14,
+    "completedThroughWeek": 14,
     "season": "pending",
     "nextRun": "Tuesday at 9:00 AM America/Chicago"
   },
@@ -15,8 +15,8 @@
     "weeklyHighPoolCents": 42000,
     "positionPoolCents": 14000,
     "rivalryPoolCents": 30000,
-    "awardedCents": 82000,
-    "reservedCents": 218000
+    "awardedCents": 86000,
+    "reservedCents": 214000
   },
   "rules": {
     "weeklyPositionEligibility": "Starting players only. QB, RB, WR, TE, K and DEF awards follow the player's listed position. FLEX awards follow the occupied starting FLEX slot.",
@@ -54,9 +54,17 @@
       {
         "key": "regularSeasonPointsLeader",
         "label": "Regular-Season Points Champion",
-        "status": "pending",
+        "status": "provisional",
         "awardCents": 10000,
-        "leaders": [],
+        "leaders": [
+          {
+            "ownerId": "450755017129848832",
+            "rosterId": 8,
+            "manager": "Siccboi",
+            "firstName": "Ian",
+            "score": 1771.4
+          }
+        ],
         "allocations": []
       }
     ]
@@ -2520,26 +2528,167 @@
     },
     {
       "week": 14,
-      "status": "pending",
+      "status": "final",
       "position": "QB",
       "highScore": {
-        "status": "pending",
+        "status": "final",
         "awardCents": 3000,
-        "leaders": [],
-        "allocations": []
+        "leaders": [
+          {
+            "ownerId": "450755017129848832",
+            "rosterId": 8,
+            "manager": "Siccboi",
+            "firstName": "Ian",
+            "score": 150.04
+          }
+        ],
+        "allocations": [
+          {
+            "ownerId": "450755017129848832",
+            "rosterId": 8,
+            "manager": "Siccboi",
+            "firstName": "Ian",
+            "shareCents": 3000
+          }
+        ]
       },
       "positionPrize": {
-        "status": "pending",
+        "status": "final",
         "awardCents": 1000,
-        "leaders": [],
-        "allocations": [],
         "position": "QB",
-        "players": []
+        "players": [
+          {
+            "ownerId": "464552386170449920",
+            "rosterId": 12,
+            "manager": "vpitello34",
+            "firstName": "Vince",
+            "playerId": "4984",
+            "playerName": "Josh Allen",
+            "position": "QB",
+            "slot": "QB",
+            "score": 35.14
+          }
+        ],
+        "leaders": [
+          {
+            "ownerId": "464552386170449920",
+            "rosterId": 12,
+            "manager": "vpitello34",
+            "firstName": "Vince"
+          }
+        ],
+        "allocations": [
+          {
+            "ownerId": "464552386170449920",
+            "rosterId": 12,
+            "manager": "vpitello34",
+            "firstName": "Vince",
+            "shareCents": 1000
+          }
+        ]
       },
       "rivalry": null,
-      "finalizedAt": null,
+      "finalizedAt": "2026-12-16T07:16:37.249Z",
       "correctedAt": null,
-      "sourceDigest": null
+      "sourceDigest": "96e25890c7868585a4639e9c3d27b6676f97a3828285ba79e41995a76e1e26cd",
+      "teamScores": [
+        {
+          "ownerId": "79220990290575360",
+          "rosterId": 1,
+          "manager": "Blumbo",
+          "firstName": "Albert",
+          "scoreUnits": 12376,
+          "score": 123.76
+        },
+        {
+          "ownerId": "89787120084205568",
+          "rosterId": 2,
+          "manager": "akaaashh",
+          "firstName": "Akash",
+          "scoreUnits": 13340,
+          "score": 133.4
+        },
+        {
+          "ownerId": "450705025862201344",
+          "rosterId": 3,
+          "manager": "Archibaldo",
+          "firstName": "Sasha",
+          "scoreUnits": 8644,
+          "score": 86.44
+        },
+        {
+          "ownerId": "450707444838952960",
+          "rosterId": 4,
+          "manager": "jwislek_20",
+          "firstName": "Jimmy",
+          "scoreUnits": 10548,
+          "score": 105.48
+        },
+        {
+          "ownerId": "92288423205158912",
+          "rosterId": 5,
+          "manager": "cuch",
+          "firstName": "Dom",
+          "scoreUnits": 14534,
+          "score": 145.34
+        },
+        {
+          "ownerId": "92391164216754176",
+          "rosterId": 6,
+          "manager": "martinch94",
+          "firstName": "Martin",
+          "scoreUnits": 12368,
+          "score": 123.68
+        },
+        {
+          "ownerId": "87253894098731008",
+          "rosterId": 7,
+          "manager": "turi70",
+          "firstName": "Sal",
+          "scoreUnits": 10174,
+          "score": 101.74
+        },
+        {
+          "ownerId": "450755017129848832",
+          "rosterId": 8,
+          "manager": "Siccboi",
+          "firstName": "Ian",
+          "scoreUnits": 15004,
+          "score": 150.04
+        },
+        {
+          "ownerId": "450905805542125568",
+          "rosterId": 9,
+          "manager": "maco71",
+          "firstName": "Marco",
+          "scoreUnits": 8686,
+          "score": 86.86
+        },
+        {
+          "ownerId": "450908261617496064",
+          "rosterId": 10,
+          "manager": "pgorny",
+          "firstName": "Pat",
+          "scoreUnits": 11636,
+          "score": 116.36
+        },
+        {
+          "ownerId": "463423832728793088",
+          "rosterId": 11,
+          "manager": "sidjunlee",
+          "firstName": "Sid",
+          "scoreUnits": 11568,
+          "score": 115.68
+        },
+        {
+          "ownerId": "464552386170449920",
+          "rosterId": 12,
+          "manager": "vpitello34",
+          "firstName": "Vince",
+          "scoreUnits": 10864,
+          "score": 108.64
+        }
+      ]
     }
   ],
   "managerTotals": [
@@ -2566,6 +2715,17 @@
       "totalCents": 12000
     },
     {
+      "ownerId": "450755017129848832",
+      "rosterId": 8,
+      "manager": "Siccboi",
+      "firstName": "Ian",
+      "weeklyHighCents": 12000,
+      "positionCents": 0,
+      "rivalryCents": 0,
+      "seasonCents": 0,
+      "totalCents": 12000
+    },
+    {
       "ownerId": "92288423205158912",
       "rosterId": 5,
       "manager": "cuch",
@@ -2584,17 +2744,6 @@
       "weeklyHighCents": 3000,
       "positionCents": 1000,
       "rivalryCents": 5000,
-      "seasonCents": 0,
-      "totalCents": 9000
-    },
-    {
-      "ownerId": "450755017129848832",
-      "rosterId": 8,
-      "manager": "Siccboi",
-      "firstName": "Ian",
-      "weeklyHighCents": 9000,
-      "positionCents": 0,
-      "rivalryCents": 0,
       "seasonCents": 0,
       "totalCents": 9000
     },
@@ -2632,23 +2781,23 @@
       "totalCents": 6000
     },
     {
+      "ownerId": "464552386170449920",
+      "rosterId": 12,
+      "manager": "vpitello34",
+      "firstName": "Vince",
+      "weeklyHighCents": 0,
+      "positionCents": 4000,
+      "rivalryCents": 0,
+      "seasonCents": 0,
+      "totalCents": 4000
+    },
+    {
       "ownerId": "450905805542125568",
       "rosterId": 9,
       "manager": "maco71",
       "firstName": "Marco",
       "weeklyHighCents": 3000,
       "positionCents": 0,
-      "rivalryCents": 0,
-      "seasonCents": 0,
-      "totalCents": 3000
-    },
-    {
-      "ownerId": "464552386170449920",
-      "rosterId": 12,
-      "manager": "vpitello34",
-      "firstName": "Vince",
-      "weeklyHighCents": 0,
-      "positionCents": 3000,
       "rivalryCents": 0,
       "seasonCents": 0,
       "totalCents": 3000
@@ -2683,10 +2832,10 @@
   "source": {
     "provider": "Sleeper",
     "leagueId": "1377086848295260160",
-    "completedThroughWeek": 13,
+    "completedThroughWeek": 14,
     "teamScorePolicy": "custom_points when present, otherwise points",
     "playerScorePolicy": "players_points cross-checked against starters_points"
   },
-  "revision": "ac00a225cebc90f70b051bccd9a2db9664b7bef92b4fdb37be5aed4e84e56240",
-  "updatedAt": "2026-12-09T01:09:41.748Z"
+  "revision": "1df0d36bf6b370c4cf0b111546becd5ac1f5ad86fcd5d6cad9b4778cc1433159",
+  "updatedAt": "2026-12-16T07:16:37.249Z"
 }
