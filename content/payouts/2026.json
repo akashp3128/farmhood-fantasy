@@ -4,7 +4,7 @@
   "leagueId": "1377086848295260160",
   "currency": "USD",
   "status": {
-    "currentWeek": 14,
+    "currentWeek": 15,
     "completedThroughWeek": 14,
     "season": "pending",
     "nextRun": "Tuesday at 9:00 AM America/Chicago"
@@ -2836,6 +2836,6 @@
     "teamScorePolicy": "custom_points when present, otherwise points",
     "playerScorePolicy": "players_points cross-checked against starters_points"
   },
-  "revision": "1df0d36bf6b370c4cf0b111546becd5ac1f5ad86fcd5d6cad9b4778cc1433159",
-  "updatedAt": "2026-12-16T07:16:37.249Z"
+  "revision": "8f98b51e43293dc7d4f0c8aebd2d6c41e5c424dc3c96f91693d9ac9f806c4b9c",
+  "updatedAt": "2026-12-22T20:40:46.244Z"
 }
