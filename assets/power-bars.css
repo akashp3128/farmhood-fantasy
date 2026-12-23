@@ -60,3 +60,39 @@
  .power-bar-note{font-size:11px}
 }
 @media(prefers-reduced-motion:reduce){.power-bar-summary,.power-bar-fill,.power-bar-cue{transition:none}}
+
+.power-phone-hint,.power-phone-trend,.power-phone-note,.power-phone-move{display:none}
+@media(max-width:720px){
+ .power-desktop-prefix,.power-desktop-note,.power-bar-hint,.power-bar-ticks,.power-bar-track{display:none}
+ .power-phone-note,.power-phone-hint,.power-phone-trend{display:block}
+ .power-phone-note,.power-phone-hint,.power-bar-note,.power-bar-comparison{font-size:13px;line-height:1.5;color:var(--muted)}
+ .page-power .live-provisional{padding:7px 10px;margin-bottom:10px}
+ .power-bar-board{margin-top:12px}
+ .power-bar-heading{align-items:center;gap:6px 10px;margin-bottom:4px}
+ .power-board-name{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+ .power-bar-heading .h{border:0;padding:0;line-height:1.2}
+ .power-bar-heading .badge{font-size:11px;letter-spacing:.4px}
+ .power-bar-comparison{margin:0 0 10px;color:var(--text)}
+ .power-bar-axis,.power-bar-summary{grid-template-columns:34px minmax(0,1fr) 52px 12px;padding-inline:2px;gap:7px}
+ .power-bar-axis{font-size:11px;padding-bottom:5px}
+ .power-bar-axis-manager,.power-bar-axis-score{display:block}
+ .power-bar-axis-score{grid-column:3}
+ .power-bar-summary{grid-template-areas:'rank identity value cue';min-height:70px;padding-block:10px}
+ .power-bar-rank{font-size:17px;color:var(--text)}
+ .power-bar-identity{gap:8px}
+ .power-bar-name{font-size:16px;white-space:normal;overflow-wrap:anywhere}
+ .power-bar-move{display:none}
+ .power-bar-record{font-size:12px}
+ .power-phone-move{font-size:13px;line-height:1.4;white-space:normal;font-weight:700;display:inline}
+ .power-bar-value{font-size:19px}
+ .power-phone-trend{margin:0;padding:12px;background:var(--surface);border-block-start:1px solid var(--line)}
+ .power-phone-trend figcaption{font:700 15px/1.45 var(--serif);overflow-wrap:anywhere}
+ .power-phone-trend svg{display:block;width:100%;margin:10px 0 4px;background:linear-gradient(transparent 49%,var(--line-2) 49%,var(--line-2) 51%,transparent 51%)}
+ .power-phone-checkpoints{display:flex;list-style:none;text-align:center;font-variant-numeric:tabular-nums;align-items:stretch}
+ .power-phone-checkpoints li{display:flex;flex:1 1 0;min-width:0;flex-direction:column;justify-content:space-between;gap:2px}
+ .power-phone-checkpoints small{font-size:12px;color:var(--muted);line-height:1.3;overflow-wrap:anywhere}
+ .power-phone-checkpoints strong{font-size:15px}
+ .power-bar-board .power-tag{font-size:11px!important;padding:4px 6px}
+ .power-details-stats dt,.power-fact span,.power-factor-head,.power-rank-history{font-size:12px;letter-spacing:0}
+ .page-power .power-journey-select{font-size:16px}
+}

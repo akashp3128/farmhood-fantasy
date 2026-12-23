@@ -1,0 +1,69 @@
+/* A game is a button on the phone board and an article in the lineup view. */
+@media(max-width:720px){
+  .matchup-week-toolbar{display:flex;align-items:center;gap:6px;margin:0 0 12px}
+  .matchup-week-toolbar .matchup-week-step{width:44px;font-size:18px;padding:0}
+  .matchup-week-toolbar .matchup-week-current{font-size:13px;padding-inline:8px}
+  .matchup-week-select{flex:1;min-width:0}
+  .matchup-week-select span,.lineup-cue i{display:none}
+  .matchup-week-select select{padding:4px 6px;font-size:16px}
+  .matchup-back{display:block;color:var(--blue);background:none;font:700 15px/1.3 'Public Sans',sans-serif;border:0;cursor:pointer;min-height:44px;margin:-6px 0 6px}
+  .matchup-notice,.lineup-feed-note{font:500 14px/1.4 'Public Sans',sans-serif;margin:0 0 12px}
+  .matchup-detail{margin-bottom:12px}
+  .matchup-detail .matchup-summary{
+    width:100%;display:grid;grid-template-columns:minmax(0,1fr) 46px minmax(0,1fr);
+    align-items:start;gap:6px;font:inherit;color:var(--text);padding:12px;cursor:default
+  }
+  .matchup-detail button.matchup-summary{cursor:pointer}
+  .matchup-summary .lineup-cue{position:static;transform:none;grid-column:1/-1;border-top:1px solid var(--line-2);display:block;
+    padding-top:8px;margin-top:3px;font-size:13px;line-height:1.4;letter-spacing:0;text-transform:none;color:var(--blue)}
+  .matchup-summary .side,.matchup-summary .side.right{flex-direction:column;align-items:center;gap:6px;text-align:center}
+  .matchup-summary .side .nm,.live-board .mw-bye .nm{font-size:16px;line-height:1.35;overflow-wrap:anywhere;max-width:100%}
+  .matchup-summary .vs{align-self:center;min-width:0;overflow-wrap:anywhere;text-align:center;gap:3px;font-size:13px}
+  .matchup-summary .vs small,.matchup-summary .payout-rivalry-chip{font-size:10px;letter-spacing:.2px;white-space:normal}
+  .matchup-summary .matchup-totals,.matchup-summary .right .matchup-totals{flex-flow:column;gap:6px;max-width:100%}
+  .matchup-summary .matchup-total,.matchup-summary .right .matchup-total{align-items:center;gap:3px;max-width:100%}
+  .matchup-summary .matchup-total small{font-size:11px;line-height:1.3;letter-spacing:.15px;flex-wrap:wrap;justify-content:center}
+  .matchup-summary .actual b{font-size:clamp(24px,7.2vw,30px);margin:0;color:var(--text)}
+  .matchup-summary .projected{flex-flow:row wrap;justify-content:center;color:var(--muted);line-height:1.3}
+  .matchup-summary .projected small,.matchup-summary .projected b{font:500 12px/1.4 'Public Sans',sans-serif;text-transform:none;letter-spacing:0;margin:0}
+  .matchup-summary .projected b{font-weight:700}
+  .matchup-summary .score-state{padding:2px 4px;font-size:10px}
+  .lineup-panel{border-color:var(--line)}
+  .lineup-duel-head{padding:9px 8px;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:5px}
+  .lineup-duel-head strong,.starter-name,.starter-meta{white-space:normal;overflow-wrap:anywhere}
+  .lineup-duel-head>span{font-size:11px;letter-spacing:.35px}
+  .lineup-duels{padding-inline:8px}
+  .lineup-duel{grid-template-columns:minmax(0,1fr) 40px minmax(0,1fr);gap:5px;padding:12px 0}
+  .duel-slot{font-size:11px;letter-spacing:0;min-width:34px;max-width:100%;overflow-wrap:anywhere;padding:3px}
+  .duel-player.left,.duel-player.right{display:flex;flex-flow:column;align-items:flex-start;gap:6px}
+  .duel-player.right{align-items:flex-end}
+  .duel-player .player-photo{display:none}
+  .starter-copy{order:-1;max-width:100%}
+  .starter-name{font-size:14px;line-height:1.35}
+  .starter-meta,.lineup-footnote{font-size:12px;line-height:1.45}
+  .duel-numbers{gap:0;max-width:100%}
+  .duel-number{gap:5px;justify-content:flex-start;flex-wrap:wrap}
+  .duel-number small{font-size:11px;letter-spacing:0;text-transform:none}
+  .duel-number b{font:600 13px/1.45 'Public Sans',sans-serif}
+  .duel-number.actual b{font-size:17px;font-weight:800}
+  .duel-player.empty{opacity:1;color:var(--muted)}
+  .matchup-standings-disclosure .live-standings{margin-top:0}
+  .mw-bye .side{min-width:0}
+  .mw-bye .vs{max-width:45%;text-align:right}
+  .page-matchups .payout-player-win-chip{font-size:11px;white-space:normal;grid-column:1/-1}
+  .page-matchups .payout-week-strip small{font-size:11px}
+}
+@media(min-width:480px) and (max-width:720px){
+  .duel-numbers{flex-direction:row;gap:14px;align-items:baseline}
+  .duel-player.right .duel-numbers{flex-direction:row-reverse}
+  .duel-player .player-photo{display:grid;width:36px;height:36px}
+  .duel-player.left,.duel-player.right{display:grid;gap:4px 8px;grid-template-columns:36px minmax(0,1fr)}
+  .duel-player.right{grid-template-columns:minmax(0,1fr) 36px}
+  .duel-player .player-photo{grid-row:1/3;grid-column:1;align-self:center}
+  .duel-player.right .player-photo{grid-column:2}
+  .duel-player.right .duel-numbers{justify-self:end}
+  .starter-name{font-size:15px}
+}
+@media(max-width:355px){
+  .page-matchups .page-intro .title{font-size:25px}
+}

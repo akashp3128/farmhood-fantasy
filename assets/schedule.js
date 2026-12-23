@@ -837,11 +837,27 @@
     return link;
   }
 
+  const VIEWS = [['heat', 'Heatmap'], ['h2h', 'Head-to-Head'], ['bye', 'Bye Radar'], ['odds', 'Playoff Odds'], ['fair', 'Season Replay'], ['compare', 'Compare league']];
+  function phoneWidth() {
+    return typeof root.matchMedia === 'function' ? root.matchMedia('(max-width: 720px)').matches
+      : Number(root.innerWidth) > 0 && Number(root.innerWidth) <= 720;
+  }
   function viewTabs(state, onView) {
+    if (state.phone) {
+      const label = node('label', 'sched-view-picker');
+      const select = node('select'); select.dataset.schedFocus = 'schedule-view';
+      VIEWS.forEach(([id, name]) => {
+        const option = node('option', '', id === 'compare' ? 'Compare schedules' : name);
+        option.value = id; option.selected = id === state.view; select.appendChild(option);
+      });
+      select.addEventListener('change', () => onView(select.value));
+      label.append(node('span', '', 'View'), select);
+      return label;
+    }
     const list = node('div', 'clarity-tabs sched-tabs');
     list.setAttribute('role', 'tablist');
     list.setAttribute('aria-label', 'Schedule desk views');
-    [['heat', 'Heatmap'], ['h2h', 'Head-to-Head'], ['bye', 'Bye Radar'], ['odds', 'Playoff Odds'], ['fair', 'Season Replay'], ['compare', 'Compare league']].forEach(item => {
+    VIEWS.forEach(item => {
       const button = node('button', 'clarity-tab' + (state.view === item[0] ? ' active' : ''), item[1]);
       button.type = 'button';
       button.setAttribute('role', 'tab');
@@ -1310,7 +1326,7 @@
     if (target && typeof target.focus === 'function') target.focus({preventScroll: true});
   }
 
-  function syncUrl(state, model) {
+  function syncUrl(state, model, push = false) {
     if (!root.history || !root.location || !model) return;
     try {
       const params = new URLSearchParams(root.location.search || '');
@@ -1324,9 +1340,18 @@
       params.set('scope', state.scope || 'remaining');
       if (state.playerA) params.set('pa', state.playerA); else params.delete('pa');
       if (state.playerB) params.set('pb', state.playerB); else params.delete('pb');
+      const field = state.bundle.fieldUi;
+      if (field && field.changed) {
+        params.set('fieldView', field.fullField ? field.view : 'list');
+        const setChoice = (key, value) => value ? params.set(key, value) : params.delete(key);
+        setChoice('fieldTeam', field.teamId || field.listTeamId);
+        setChoice('fieldOwner', field.scheduleId);
+        setChoice('fieldWeek', field.week);
+      }
       const query = params.toString();
-      const hash = state.view === 'heat' ? 'heat' : state.view;
-      root.history.replaceState(null, '', root.location.pathname + (query ? '?' + query : '') + '#' + hash);
+      const url = root.location.pathname + (query ? '?' + query : '') + '#' + state.view;
+      if (push && root.history.pushState) root.history.pushState(null, '', url);
+      else root.history.replaceState(null, '', url);
     } catch (_err) {}
   }
 
@@ -1341,7 +1366,15 @@
       state.playerA = /^[A-Za-z0-9_-]{1,24}$/.test(params.get('pa') || '') ? params.get('pa') : null;
       state.playerB = /^[A-Za-z0-9_-]{1,24}$/.test(params.get('pb') || '') ? params.get('pb') : null;
       const hash = String(root.location.hash || '').replace('#', '');
-      state.view = ['h2h', 'bye', 'heat', 'odds', 'fair', 'compare'].includes(hash) ? hash : 'heat';
+      state.defaultView = !VIEWS.some(([id]) => id === hash);
+      state.view = state.defaultView ? (state.phone ? 'compare' : 'heat') : hash;
+      const mode = params.get('fieldView');
+      const id = key => /^[1-9]\d*$/.test(params.get(key) || '') ? params.get(key) : null;
+      const team = id('fieldTeam'), owner = team && id('fieldOwner');
+      state.pendingField = ['matrix', 'weekly', 'list'].includes(mode) ? {
+        changed: true, view: mode === 'weekly' ? 'weekly' : 'matrix', fullField: mode !== 'list',
+        teamId: team, listTeamId: team, scheduleId: owner, listOwnerId: owner, week: team && Number(id('fieldWeek')) || null
+      } : null;
     } catch (_err) {}
   }
 
@@ -1474,15 +1507,17 @@
     const tools=node('div','sched-tools');
     const playoffs=node('a','','Try the Playoff Machine →');playoffs.href='playoffs.html';
     const compare=node('a','','Compare all managers’ schedules →');compare.href='schedule.html#compare';
-    tools.append(playoffs,compare);host.appendChild(tools);
-    host.append(status, body);
+    tools.append(playoffs,compare);
+    const phone = phoneWidth();
+    if (phone) host.append(status, body, tools);
+    else host.append(tools, status, body);
     if (!root.FarmhoodLive) {
       status.appendChild(typeof root.liveError === 'function' ? root.liveError('The schedule desk needs the Sleeper feed.') : node('p', 'note', 'The schedule desk needs the Sleeper feed.'));
       return;
     }
     status.appendChild(typeof root.liveLoading === 'function' ? root.liveLoading('Loading every week on the slate…') : node('p', 'note', 'Loading every week on the slate…'));
     const state = {
-      view: 'heat',
+      phone, view: phone ? 'compare' : 'heat',
       sort: 'standings',
       scope: 'remaining',
       a: null,
@@ -1519,7 +1554,7 @@
       });
     }
 
-    function paint() {
+    function paint(push = false) {
       const bundle = state.bundle;
       if (!bundle) return;
       const active = root.document.activeElement;
@@ -1528,16 +1563,23 @@
       const oldField=body.querySelector('.field-comparison');
       if(oldField&&typeof oldField.dispose==='function')oldField.dispose();
       body.textContent = '';
-      body.appendChild(summaryStrip(bundle.model));
+      if (!state.phone) body.appendChild(summaryStrip(bundle.model));
       body.appendChild(viewTabs(state, view => {
+        const changed = state.view !== view;
+        state.defaultView = false;
         state.view = view;
-        state.focus = 'tab-' + view;
-        paint();
+        state.focus = state.phone ? 'schedule-view' : 'tab-' + view;
+        paint(state.phone && changed);
       }));
       const panel = node('div', 'sched-panel-host');
       panel.id = 'sched-panel';
-      panel.setAttribute('role', 'tabpanel');
-      panel.setAttribute('aria-labelledby', 'sched-tab-' + state.view);
+      if (state.phone) {
+        panel.setAttribute('role', 'region');
+        panel.setAttribute('aria-label', VIEWS.find(([id]) => id === state.view)[1]);
+      } else {
+        panel.setAttribute('role', 'tabpanel');
+        panel.setAttribute('aria-labelledby', 'sched-tab-' + state.view);
+      }
       if (state.view === 'heat' || state.view === 'h2h') {
         const scopeField = node('label', 'sched-field sched-scope');
         scopeField.appendChild(node('span', '', 'Comparison window'));
@@ -1559,7 +1601,12 @@
       } else if (state.view === 'fair' && root.FarmhoodDesk) {
         panel.appendChild(root.FarmhoodDesk.renderFair(bundle));
       } else if (state.view === 'compare') {
-        panel.appendChild(root.FarmhoodField?root.FarmhoodField.render(bundle):node('p','note','The whole-league comparison could not load. Refresh this page to retry.'));
+        panel.appendChild(root.FarmhoodField ? root.FarmhoodField.render(bundle, {
+          phone: state.phone,
+          onStateChange(ui) {
+            state.defaultView = false; ui.changed = true; syncUrl(state, bundle.model);
+          }
+        }) : node('p', 'note', 'The whole-league comparison could not load. Refresh this page to retry.'));
       } else if (state.view === 'odds' || state.view === 'fair') {
         panel.appendChild(node('p', 'note', 'This analysis is temporarily unavailable. Heatmap, Head-to-Head, and Bye Radar are still available.'));
       } else if (state.view === 'bye') {
@@ -1586,18 +1633,20 @@
             state.a = other ? other.rosterId : state.a;
           }
           state.b = rosterId;
-          state.view = 'h2h';
+          state.view = 'h2h'; state.defaultView = false;
           state.focus = 'select-b';
-          paint();
+          paint(state.phone);
         }));
       }
       body.appendChild(panel);
+      if (state.phone) body.appendChild(summaryStrip(bundle.model));
+      compare.hidden = state.phone && state.view === 'compare';
       if (typeof root.clarityDisclosure === 'function') {
         body.appendChild(root.clarityDisclosure('How to read the slate', 'Strength, playoff pencil marks, and bye weeks', node('p', 'sched-method', METHOD)));
       } else {
         body.appendChild(node('p', 'note', METHOD));
       }
-      syncUrl(state, bundle.model);
+      syncUrl(state, bundle.model, push);
       restoreFocus(body, focus);
       queuePickups();
     }
@@ -1607,7 +1656,7 @@
         bundle.oddsUi = state.bundle.oddsUi;
         bundle.fairUi = state.bundle.fairUi;
         bundle.fieldUi = state.bundle.fieldUi;
-      }
+      } else bundle.fieldUi = state.pendingField;
       state.bundle = bundle;
       const namedA = resolveName(bundle.model, state.pendingA);
       const namedB = resolveName(bundle.model, state.pendingB);
@@ -1659,6 +1708,7 @@
         readUrl(state);
         if (!state.bundle) return;
         const model = state.bundle.model;
+        state.bundle.fieldUi = state.pendingField;
         state.a = resolveName(model, state.pendingA) || defaultPair(model)[0];
         state.b = resolveName(model, state.pendingB) || defaultPair(model)[1];
         state.byeId = resolveName(model, state.pendingBye) || state.a;
@@ -1667,6 +1717,27 @@
         if (!findPlayer(state.bundle.directories, state.playerB)) state.playerB = null;
         paint();
       };
+      root.addEventListener('resize', () => {
+        const phone = phoneWidth();
+        if (phone === state.phone) return;
+        state.phone = phone;
+        // Only the untouched entry point follows the device. Explicit links and
+        // user choices survive rotation, without loading the league a second time.
+        const active = root.document.activeElement;
+        const focus = active && body.contains(active) && active.dataset.schedFocus;
+        if (state.defaultView && !focus) state.view = phone ? 'compare' : 'heat';
+        if (focus === 'schedule-view' || focus && focus.startsWith('tab-')) {
+          state.focus = phone ? 'schedule-view' : 'tab-' + state.view;
+        } else if (focus && focus.startsWith('field-') && state.bundle) {
+          const field = state.bundle.fieldUi;
+          if (field && !field.fullField) {
+            state.focus = phone ? 'field-score-team' : 'field-mode-' + field.view;
+          }
+        }
+        if (phone) host.appendChild(tools);
+        else host.insertBefore(tools, status);
+        paint();
+      });
       root.addEventListener('hashchange', followUrl);
       root.addEventListener('popstate', followUrl);
     }

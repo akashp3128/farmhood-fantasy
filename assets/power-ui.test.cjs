@@ -6,54 +6,7 @@ const vm = require('node:vm');
 const managerNames = ['martinch94', 'pgorny', 'jwislek_20', 'Blumbo', 'vpitello34', 'akaaashh', 'maco71', 'Siccboi', 'cuch', 'Archibaldo', 'sidjunlee', 'turi70'];
 const script = fs.readFileSync(require.resolve('./app.js'), 'utf8');
 
-// Exercise the real renderer and mounted listeners without a browser dependency.
-// HTML fragments are retained as text; chart nodes and controls use real children.
-class Element {
-  constructor(tag, document) {
-    Object.assign(this, {tagName: tag.toUpperCase(), document, children: [], dataset: {}, attributes: {}, listeners: {}, _text: '', _html: '', open: false});
-    this.style = {setProperty(name, value) { this[name] = String(value); }, getPropertyValue(name) { return this[name] || ''; }};
-    this.classList = {add: (...names) => { this.className = [...new Set([...(this.className || '').split(/\s+/).filter(Boolean), ...names])].join(' '); }};
-  }
-  clear() { this.children.forEach(child => { child.parentNode = null; }); this.children = []; this._text = ''; this._html = ''; }
-  set textContent(value) { this.clear(); this._text = String(value); }
-  get textContent() { return this._text + this._html.replace(/<[^>]*>/g, '') + this.children.map(child => child.textContent).join(''); }
-  set innerHTML(value) { this.clear(); this._html = String(value); }
-  get innerHTML() { return this._html; }
-  get isConnected() { return this.document.body && this.document.body.contains(this); }
-  appendChild(child) { child.parentNode = this; this.children.push(child); return child; }
-  append(...children) { children.forEach(child => this.appendChild(child)); }
-  setAttribute(name, value) {
-    this.attributes[name] = String(value);
-    if (name === 'class') this.className = String(value);
-    if (name.startsWith('data-')) this.dataset[name.slice(5).replace(/-([a-z])/g, (_, letter) => letter.toUpperCase())] = String(value);
-  }
-  getAttribute(name) {
-    if (name.startsWith('data-')) return this.dataset[name.slice(5).replace(/-([a-z])/g, (_, letter) => letter.toUpperCase())] ?? null;
-    return this.attributes[name] ?? null;
-  }
-  addEventListener(type, listener) { (this.listeners[type] ||= []).push(listener); }
-  removeEventListener(type, listener) { this.listeners[type] = (this.listeners[type] || []).filter(item => item !== listener); }
-  removeChild(child) { this.children = this.children.filter(item => item !== child); child.parentNode = null; return child; }
-  getBoundingClientRect() { return {width: this.clientWidth || 800, height: 460}; }
-  async emit(type) { await Promise.all((this.listeners[type] || []).map(listener => listener({target: this, preventDefault() {}}))); }
-  async click() { if (!this.disabled) await this.emit('click'); }
-  focus() { this.document.activeElement = this; }
-  contains(element) { return element === this || this.children.some(child => child.contains(element)); }
-  matches(selector) {
-    if (selector.includes(',')) return selector.split(',').some(part => this.matches(part.trim()));
-    const match = selector.match(/^([a-z][\w-]*)?((?:\.[\w-]+)*)(?:\[([\w-]+)(?:="([^"]*)")?\])?$/i);
-    if (!match) throw Error('Unsupported power UI test selector: ' + selector);
-    return (!match[1] || this.tagName === match[1].toUpperCase()) &&
-      (!match[2] || match[2].slice(1).split('.').every(name => (this.className || '').split(/\s+/).includes(name))) &&
-      (!match[3] || (match[4] == null ? this.getAttribute(match[3]) != null : this.getAttribute(match[3]) === match[4]));
-  }
-  closest(selector) { return this.matches(selector) ? this : this.parentNode ? this.parentNode.closest(selector) : null; }
-  querySelectorAll(selector) {
-    if (selector === ':scope>summary') return this.children.filter(child => child.tagName === 'SUMMARY');
-    return this.children.flatMap(child => [...(child.matches(selector) ? [child] : []), ...child.querySelectorAll(selector)]);
-  }
-  querySelector(selector) { return this.querySelectorAll(selector)[0] || null; }
-}
+const {Element} = require('../tests/helpers/renderer-dom.cjs');
 
 function fixture() {
   const rows = managerNames.map((name, index) => ({
@@ -292,4 +245,27 @@ test('real journey modules preserve selection, range, table visibility and keybo
   assert.equal(h.windowEvents.resize.length, 1, 'the previous widget must release its resize listener');
   assert.equal(h.calls.load.length, 3); assert.equal(h.calls.weeks, 3); assert.equal(h.calls.players, 3);
   assert.equal(h.calls.fetch, 0, 'journey controls must not add data requests');
+});
+
+test('phone trends use the five latest model checkpoints and break the line at unavailable ranks', async () => {
+  const h = harness(), ranking = h.ranking(), row = ranking.rows[0];
+  h.context.window.FarmhoodPowerJourneyModel = require('./power-journey-model.js');
+  ranking.trendLabels = ['Pre', 'W1', 'W2', 'W3', 'W4', 'W5 Live'];
+  ranking.trend[row.name] = [8, 6, 5, null, 3, 2];
+  const board = h.context.renderPowerRankList(ranking, new Set([row.name]));
+  const detail = board.querySelector('.power-bar-row'), chart = detail.querySelector('.power-phone-trend');
+  assert.equal(chart.querySelectorAll('circle').length, 4);
+  assert.equal(chart.querySelectorAll('line').length, 2);
+  assert.equal(chart.querySelectorAll('line').at(-1).getAttribute('stroke-dasharray'), '3 3');
+  assert.deepEqual(chart.querySelectorAll('strong').map(n=>n.textContent), ['#6','#5','—','#3','#2']);
+  assert.match(chart.textContent, /W5 Live/);
+  await detail.emit('keydown', {key:'Escape'});
+  assert.equal(detail.open, false);
+  assert.equal(h.document.activeElement, detail.querySelector('summary'));
+  row.rank = null;
+  ranking.trend[row.name] = [null, null, 0, undefined, -1, 13];
+  const missing = h.context.renderPowerRankList(ranking, new Set()).querySelector('.power-bar-row');
+  assert.equal(missing.querySelector('.power-bar-rank').textContent, '—');
+  assert.match(missing.querySelector('.power-phone-trend').textContent, /No model checkpoints/);
+  assert.doesNotMatch(missing.textContent, /#0|#null|#undefined/);
 });

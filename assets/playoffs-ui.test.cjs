@@ -86,3 +86,79 @@ test('full-field schedule comparison keeps all managers, real records and every 
  const host=h.context.FarmhoodField.render(source);assert.match(host.textContent,/Everyone’s record on every schedule/);assert.equal(host.querySelectorAll('.field-result').length,64);
  source.weeks[1][0].points=null;assert.equal(h.context.FarmhoodField.buildModel(source).status,'empty');
 });
+
+test('phone tracker follows the existing scenario model, including incomplete and tied results', async()=>{
+  const h=harness(),source=fixture();
+  source.snapshot.stale=true;
+  h.context.localStorage={getItem:key=>key==='farmhood:mobile-manager:2026:league'?'5':null};
+  const view=h.api.render(source),host=view.element,tracker=host.querySelector('.pm-tracker');
+  const select=tracker.querySelector('select');
+  const seed=()=>tracker.querySelector('.pm-tracker-seed').textContent;
+  const status=()=>tracker.querySelector('.pm-tracker-status').textContent;
+  assert.equal(select.value,'5');
+  assert.equal(status(),'Current standings');
+  assert.match(tracker.textContent,/last available standings/);
+  await pick(host,5,1,2).click();
+  assert.equal(status(),'Partial scenario');
+  assert.equal(seed(),'#'+view.result.rows.find(row=>row.rosterId===5).rank+'?');
+  assert.match(tracker.textContent,/Points can still change/);
+  select.value='2';await select.emit('change');
+  assert.equal(view.state.trackedId,2);
+  const refreshed=h.api.render(source,view.state);
+  assert.equal(refreshed.element.querySelector('.pm-tracker').querySelector('select').value,'2');
+  await findButton(host,'Fill: higher current seed wins').click();
+  assert.equal(status(),'Complete scenario');assert.equal(view.result.complete,true);
+  await findButton(host,'Clear my picks').click();assert.equal(status(),'Current standings');
+  await pick(host,5,1,2).click();
+  const [a,b]=host.querySelectorAll('input');a.value='120';await a.emit('input');b.value='100';await b.emit('input');
+  assert.equal(status(),'Seed unavailable');assert.equal(seed(),'—');
+});
+
+test('unresolved current ties are marked and postseason signals cannot be bypassed with saved regular picks',()=>{
+  const h=harness(),source=fixture();
+  Object.defineProperty(h.context,'localStorage',{get(){throw Error('blocked');}});
+  source.snapshot.rosters[1].pf=source.snapshot.rosters[0].pf;
+  source.snapshot.rosters[1].pa=source.snapshot.rosters[0].pa;
+  const regular=h.api.render(source);
+  assert.match(regular.element.querySelector('.pm-tracker').textContent,/Tiebreak unresolved/);
+  for(const change of [{seasonType:'post'},{status:'complete'},{currentWeek:4},{}]){
+    const next=fixture();
+    Object.assign(next.snapshot,change);
+    if(!Object.keys(change).length)next.shape.leagueSettings.leg=4;
+    const closed=h.api.render(next,regular.state);
+    assert.equal(closed.element.querySelector('.pm-tracker'),null);
+    assert.equal(closed.element.querySelector('.pm-pick'),null);
+    assert.match(closed.element.textContent,/closed for the postseason/);
+  }
+});
+
+test('team comparison lists every schedule using the same matrix, tracks one breakdown, and guards partial final weeks',async()=>{
+  const h=harness();
+  for(const file of ['desk.js','field-comparison.js'])vm.runInNewContext(fs.readFileSync(require.resolve('./'+file),'utf8'),h.context);
+  const source=fixture(),api=h.context.FarmhoodField;
+  source.snapshot.stale=true;
+  source.model.completedThrough=2;source.weeks[2][0].points=null;
+  h.context.localStorage={getItem:()=> '3'};
+  const model=api.buildModel(source),host=api.render(source,{phone:true});
+  assert.match(host.textContent,/feed is cached/);
+  assert.match(host.textContent,/unavailable for Week 2/);
+  const select=host.querySelector('select');assert.equal(select.value,'3');
+  for(const [index,team] of model.teams.entries()){
+    select.value=team.id;await select.emit('change');
+    const rows=host.querySelectorAll('.field-schedule-row');
+    assert.equal(rows.length,model.teams.length);
+    rows.forEach((row,col)=>assert.equal(row.querySelector('.field-row-record').textContent,api.recordText(model.matrix[index][col].record)));
+  }
+  const detail=host.querySelectorAll('.field-schedule-row')[1];
+  detail.open=true;await detail.emit('toggle');
+  assert.equal(detail.querySelectorAll('.field-week').length,1);
+  const refreshed=api.render(source,{phone:true});
+  assert.equal(refreshed.querySelector('select').value,select.value);
+  assert.equal(refreshed.querySelectorAll('.field-schedule-row')[1].open,true);
+  await findButton(refreshed,'Full matrix').click();
+  assert.equal(refreshed.querySelectorAll('.field-result').length,64);
+  await findButton(refreshed,'Weekly').click();
+  assert.equal(refreshed.querySelectorAll('.field-result').length,24);
+  await findButton(refreshed,'Team view').click();
+  assert.equal(refreshed.querySelector('select').value,select.value);
+});

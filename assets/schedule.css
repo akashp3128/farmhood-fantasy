@@ -153,3 +153,12 @@ button.sched-callout:hover{background:var(--blue-dim)}
   .sched-week{grid-template-columns:1fr 1fr}
   .sched-week-label{grid-column:1 / -1;flex-direction:row;align-items:baseline;gap:8px}
 }
+
+@media(max-width:720px){
+  .sched-tools a[hidden]{display:none}
+  .sched-status{margin-bottom:12px}
+  .sched-view-picker{display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr);gap:12px;margin-bottom:10px;font-weight:700}
+  .sched-view-picker select{min-height:44px;min-width:0;color:var(--text);background:var(--surface);font:inherit;font-size:1rem;padding:8px 10px;border:1px solid var(--clarity-control-border);border-radius:var(--r)}
+  .sched-body>.clarity-summary-strip{margin-top:24px}
+  .sched-tools{margin:16px 0;gap:4px 16px}
+}

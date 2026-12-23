@@ -135,3 +135,28 @@
   .payout-week-strip small{font-size:8px}.payout-player-win-chip{font-size:7px}
 }
 @media(max-width:360px){.manager-directory .mgr-grid{grid-template-columns:1fr}.manager-directory .mgr-card{display:grid;grid-template-columns:58px minmax(0,1fr);text-align:left;justify-items:start}.manager-directory .mgr-card .av-wrap{grid-row:1/6}}
+
+/* Leave room for the sticky masthead and five-link bar during keyboard navigation. */
+@media(max-width:900px){
+  html{scroll-padding-block:72px calc(76px + env(safe-area-inset-bottom))}
+}
+@media(max-width:720px){
+  :is(.page-matchups,.page-power,.page-schedule,.page-playoffs) #app{padding-top:16px}
+  :is(.page-matchups,.page-power,.page-schedule,.page-playoffs) .page-intro{margin-bottom:12px}
+  :is(.page-matchups,.page-power,.page-schedule,.page-playoffs) .page-intro .title{font-size:28px;line-height:1.2;margin:0}
+  :is(.page-matchups,.page-power,.page-schedule,.page-playoffs) .page-intro .eyebrow,
+  :is(.page-matchups,.page-power,.page-schedule) .page-intro .sub{display:none}
+  :is(.page-matchups,.page-power,.page-schedule,.page-playoffs) .live-status{align-items:center;padding:6px 10px;gap:8px;margin-bottom:12px}
+  :is(.page-matchups,.page-power,.page-schedule,.page-playoffs) .live-status-main{gap:2px 8px}
+  :is(.page-matchups,.page-power,.page-schedule,.page-playoffs) .live-status-copy{font-size:12px;letter-spacing:.4px}
+  :is(.page-matchups,.page-power,.page-schedule,.page-playoffs) .live-checked{font-size:13px}
+  :is(.page-matchups,.page-power,.page-schedule,.page-playoffs) .live-refresh{font-size:12px}
+  .page-home .live-actions{gap:4px 16px}
+  .page-home .live-link{display:flex;align-items:center;min-height:44px;font-size:14px}
+  .mobile-nav-label{font-size:10px;letter-spacing:.15px}
+}
+@media(max-width:420px){
+  :is(.page-matchups,.page-power,.page-schedule,.page-playoffs) .live-status-main{display:grid;grid-template-columns:10px minmax(0,1fr);line-height:1.35}
+  .live-status-main .live-checked{grid-column:2}
+  .live-status-main .live-status-copy{text-wrap:balance}
+}

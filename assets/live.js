@@ -43,10 +43,14 @@
     return normalizeConfig(root.LEAGUE&&root.LEAGUE.live2026);
   }
 
+  function reportedPoints(value){
+    return (typeof value==='number'||typeof value==='string'&&value.trim()!=='')&&Number.isFinite(Number(value))?Number(value):null;
+  }
+
   function scoreOf(row){
     if(!row) return null;
     const value=row.custom_points!=null?row.custom_points:row.points;
-    return value!=null&&Number.isFinite(Number(value))?Number(value):null;
+    return reportedPoints(value);
   }
 
   function seasonPoints(settings,prefix){
@@ -68,10 +72,11 @@
     return (Array.isArray(rows)?rows:[]).map(row=>{
       const starters=Array.isArray(row&&row.starters)?row.starters.map(id=>String(id||'0')):[];
       const players=Array.isArray(row&&row.players)?row.players.map(id=>String(id||'')).filter(id=>/^[A-Za-z0-9_-]{1,24}$/.test(id)):[];
-      const starterPoints=Array.isArray(row&&row.starters_points)?row.starters_points.map(value=>value!=null&&Number.isFinite(Number(value))?Number(value):null):[];
+      const starterPoints=Array.isArray(row&&row.starters_points)?row.starters_points.map(reportedPoints):[];
       const playerPoints={};
       Object.entries(row&&row.players_points||{}).forEach(([id,value])=>{
-        if(/^[A-Za-z0-9_-]{1,24}$/.test(id)&&value!=null&&Number.isFinite(Number(value)))playerPoints[id]=Number(value);
+        const points=reportedPoints(value);
+        if(/^[A-Za-z0-9_-]{1,24}$/.test(id)&&points!==null)playerPoints[id]=points;
       });
       return {
         rosterId:finite(row&&row.roster_id,-1),

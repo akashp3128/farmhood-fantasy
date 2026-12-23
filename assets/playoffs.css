@@ -67,3 +67,51 @@
  .pm-standing-name small{font-size:11px}
 }
 @media(max-width:360px){.pm-game{padding:10px}.pm-pick strong{font-size:16px}.pm-standing-name{max-width:94px}.pm-score-fields{grid-template-columns:1fr}}
+
+/* Follow the picks only. The tracker leaves with its section before the full field. */
+.pm-tracker,.pm-toggle-tools,.pm-phone-note{display:none}
+@media(max-width:720px){
+ .page-playoffs .page-intro .sub,.pm-readonly,.pm-toggle-tools[aria-expanded=false]+.pm-actions{display:none}
+ .pm-page-links{margin-top:16px;gap:4px 16px}
+ .pm-page-links a,.pm-machine>a{display:inline-flex;align-items:center;min-height:44px;font-weight:700}
+ .pm-phone-note{display:block;color:var(--muted);font-size:13px;margin-bottom:4px}
+ .pm-toggle-tools{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;background:transparent;border:0;border-block:1px solid var(--line);font:700 15px var(--serif);color:var(--blue);cursor:pointer}
+ .pm-toggle-tools::after{content:'+';font-size:20px;color:var(--gold)}
+ .pm-toggle-tools[aria-expanded=true]::after{content:'−'}
+ .pm-actions{margin-top:10px}
+ .pm-progress{font-size:15px;padding:10px 0;margin-bottom:10px}
+ .pm-picker>h2{font-size:19px;margin:0}
+ .pm-picker>.pm-note{margin:4px 0}
+ .pm-mobile-jump{margin:0}
+ .pm-status{margin-bottom:10px}
+ .pm-tracker{
+   position:sticky;top:65px;z-index:4;display:grid;grid-template-columns:minmax(0,1fr) auto;
+   align-items:center;gap:5px 12px;background:var(--surface);padding:10px 12px;
+   border-block:3px double var(--blue);box-shadow:0 5px 9px rgba(23,59,39,.1);
+   font-variant-numeric:tabular-nums;line-height:1.35;
+ }
+ .pm-tracker-label,.pm-tracker-status{font-size:12px;font-weight:700;color:var(--blue)}
+ .pm-tracker-label{display:grid;gap:4px;min-width:0}
+ .pm-tracker select{width:100%;min-width:0;min-height:44px;font:inherit;font-size:16px;
+   border:1px solid var(--clarity-control-border);border-radius:var(--r);background:var(--bg);
+   color:var(--text);padding:6px}
+ .pm-tracker select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+ .pm-tracker-readout{text-align:right}
+ .pm-tracker-status{display:block;margin-bottom:4px}
+ .pm-tracker-seed{font:700 26px/1.4 var(--serif)}
+ .pm-tracker-record{font-size:15px;font-weight:700;margin-left:8px}
+ .pm-tracker-note,.pm-tracker-cache{grid-column:1/-1;font-size:13px;font-weight:600;color:var(--gold)}
+ .pm-tracker-note:empty,.pm-tracker-cache:empty{display:none}
+ .pm-picker :is(button,input,summary){scroll-margin-top:212px}
+ .pm-picker select,.pm-machine a,.pm-results button,.pm-actions button{scroll-margin-top:76px}
+ .pm-layout{grid-template-columns:minmax(0,1fr)}
+ .pm-game,.pm-tiebreak-row,.pm-bracket-game,.pm-standings th{overflow-wrap:anywhere}
+ .pm-pick>*{max-width:100%}
+ .pm-pick[aria-pressed=true] strong::before{content:'✓ ';font:700 13px 'Public Sans',sans-serif}
+}
+@media(max-width:540px){.pm-tracker{top:61px}}
+@media(max-width:720px) and (max-height:460px){
+ .page-playoffs .nav{position:static}
+ .pm-tracker{top:0;padding-block:4px}
+ .pm-picker :is(button,input,summary){scroll-margin-top:130px}
+}
