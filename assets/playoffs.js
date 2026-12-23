@@ -67,6 +67,56 @@
     historyCache.set(key,{pending,expires:Date.now()+300000});return pending;
   }
 
+  function postseason(bundle) {
+    const {snapshot, shape} = bundle;
+    // A fresh league setting can be ahead of a cached regular-season snapshot.
+    return snapshot.currentWeek > snapshot.regularSeasonWeeks || snapshot.status === 'complete' ||
+      snapshot.seasonType === 'post' || Number(shape?.leagueSettings?.leg) > snapshot.regularSeasonWeeks;
+  }
+
+  function seedTracker(model, state, snapshot) {
+    const tracker = node('div', 'pm-tracker');
+    const label = node('label', 'pm-tracker-label', 'Track a manager’s seed');
+    const select = node('select');
+    select.dataset.pmFocus = 'tracked-manager';
+    const teams = model.teams.slice().sort((a,b) => short(a).localeCompare(short(b)));
+    for (const team of teams) {
+      const option = node('option', '', short(team) === team.name ? team.name : short(team) + ' · ' + team.name);
+      option.value = String(team.rosterId);
+      select.appendChild(option);
+    }
+    // Start with Home’s saved manager, but exploring a scenario never changes that preference.
+    if (!state.trackedId) {
+      try { state.trackedId = Number(root.localStorage.getItem('farmhood:mobile-manager:' + model.season + ':' + model.leagueId)); }
+      catch (_error) { /* Device storage is optional. */ }
+    }
+    if (!teams.some(team => team.rosterId === state.trackedId)) state.trackedId = teams[0].rosterId;
+    select.value = String(state.trackedId);
+    label.appendChild(select);
+    const readout = node('div', 'pm-tracker-readout');
+    readout.setAttribute('role', 'status');
+    readout.setAttribute('aria-atomic', 'true');
+    const status = node('span', 'pm-tracker-status'), seed = node('strong', 'pm-tracker-seed');
+    const tally = node('span', 'pm-tracker-record'), note = node('p', 'pm-tracker-note');
+    const freshness = node('p', 'pm-tracker-cache', snapshot.stale ? 'Using last available standings' : '');
+    readout.append(status, seed, tally);
+    note.setAttribute('role', 'status');
+    tracker.append(label, readout, note, freshness);
+    return {element: tracker, select, update(evaluation, active) {
+      const row = evaluation.rows.find(team => team.rosterId === state.trackedId);
+      const invalid = evaluation.errors.length || evaluation.incompleteSchedule || !row;
+      const uncertain = !invalid && (row.tieBreakUnresolved || (active && row.tentativeSeed));
+      status.textContent = invalid ? 'Seed unavailable' : !active ? 'Current standings'
+        : evaluation.complete ? 'Complete scenario' : 'Partial scenario';
+      seed.textContent = invalid ? '—' : '#' + row.rank + (uncertain ? '?' : '');
+      tally.textContent = invalid ? '' : record(row);
+      note.textContent = evaluation.errors.length ? 'Check your score estimates and picks.'
+        : invalid ? 'Standings or remaining games are incomplete.'
+        : row.tieBreakUnresolved ? 'Tiebreak unresolved. The seed is provisional.'
+        : uncertain ? 'Points can still change this seed.' : '';
+    }};
+  }
+
   function render(bundle, previous, hooks) {
     const api = root.FarmhoodPlayoffModel, model = api.createModel(bundle);
     const state = previous || {picks:{},scores:{},week:null,view:'standings'};
@@ -78,12 +128,24 @@
       host.appendChild(node('p','pm-note','No scenario was applied. Review the league rules before using this machine.'));
       return {element:host,model,state,result:api.evaluateScenario(model,{},{})};
     }
-    if(Number(bundle.snapshot.currentWeek)>model.regularSeasonWeeks){
+    if(postseason(bundle)){
       host.appendChild(node('p','pm-callout','The regular-season scenario machine is closed for the postseason. Remaining playoff results and commissioner-adjusted seeds are not inferred from regular-season standings.'));
       const link=node('a','','Open the live playoff matchups →');link.href='matchups.html';host.appendChild(link);
       return {element:host,model,state,result:api.evaluateScenario(model,{},{})};
     }
-    const actions = node('div','pm-actions');
+    const actions = node('div','pm-actions'); actions.id='pm-actions';
+    const tools=button('Scenario tools',()=>showTools(!state.toolsOpen),'pm-toggle-tools');
+    tools.setAttribute('aria-controls',actions.id);
+    function showTools(open){
+      state.toolsOpen=open;
+      tools.setAttribute('aria-expanded',String(open));
+    }
+    showTools(!!state.toolsOpen);
+    actions.addEventListener('keydown',event=>{
+      if(event.key==='Escape'&&root.matchMedia?.('(max-width: 720px)').matches){
+        event.preventDefault();showTools(false);tools.focus();
+      }
+    });
     const liveNotice = node('p','pm-action-notice'); liveNotice.setAttribute('role','status');
     const progress = node('div','pm-progress'); progress.setAttribute('aria-live','polite');
     const warning = node('div','pm-warnings');
@@ -100,10 +162,20 @@
     if (!weeks.includes(Number(state.week))) state.week = weeks[0] || null;
     let evaluation, inputNodes = new Map(), estimate=null;
     const hypothetical = node('p','pm-readonly','WHAT-IF ONLY · Your picks stay in this browser. Real league results and Sleeper lineups never change.');
-    host.append(hypothetical,actions,liveNotice,progress,warning,layout);
+    const phoneNote=node('p','pm-phone-note','Your picks are hypothetical. Sleeper stays unchanged.');
+    host.append(hypothetical,phoneNote,tools,actions,liveNotice,progress,warning,layout);
     left.append(node('h2','','Pick the remaining winners'), node('p','pm-note','Choose a team or Tie. Click the same choice again to leave a game undecided.'), weekTabs,gamesHost);
     const jump=node('a','pm-mobile-jump','View the whole field ↓');jump.href='#pm-field';left.insertBefore(jump,weekTabs);
-    const back=node('a','pm-mobile-jump','Back to winner picks ↑');back.href='#pm-picks';
+    const tracker = model.games.length ? seedTracker(model, state, bundle.snapshot) : null;
+    if (tracker) {
+      left.insertBefore(tracker.element, weekTabs);
+      tracker.select.addEventListener('change', () => {
+        state.trackedId = Number(tracker.select.value);
+        tracker.update(evaluation, scenarioActive());
+      });
+    }
+    const back=node('a','pm-mobile-jump','Back to winner picks ↑');
+    jump.dataset.pmFocus='field-link';back.dataset.pmFocus='pick-link';back.href='#pm-picks';
     right.append(node('h2','','The whole playoff field'),back,resultTabs,results);
     layout.append(left,right);
 
@@ -112,6 +184,7 @@
     function changed() {
       estimate=null;
       evaluation = api.evaluateScenario(model,state.picks,state.scores);
+      if (tracker) tracker.update(evaluation, scenarioActive());
       progress.textContent = evaluation.picksMade + ' of ' + evaluation.totalGames + (model.missingWeeks.length?' verified games picked · Fixture list incomplete':' remaining games picked') + ' · Final standings through Week ' + model.completedThrough;
       warning.textContent = '';
       evaluation.issues.forEach(text => warning.appendChild(node('p','pm-warning',text)));
@@ -159,7 +232,12 @@
         const scores = node('details','pm-score-options');
         scores.open=!!state.openScores[game.key];
         scores.addEventListener('toggle',()=>{if(scores.isConnected)state.openScores[game.key]=scores.open;});
-        scores.appendChild(node('summary','','Optional predicted final scores'));
+        const summary=node('summary','','Optional predicted final scores');
+        summary.dataset.pmFocus='scores-'+game.key;
+        scores.addEventListener('keydown',event=>{
+          if(event.key==='Escape'&&scores.open){event.preventDefault();scores.open=false;summary.focus();}
+        });
+        scores.appendChild(summary);
         scores.appendChild(node('p','pm-note','Hypothetical totals for the whole fantasy week—not points still to come. Both scores can determine the winner and update PF / PA.'));
         const fields=node('div','pm-score-fields');const inputs=[];
         [['a',a],['b',b]].forEach(([side,team])=>{
@@ -189,6 +267,9 @@
       });table.appendChild(tbody);wrap.appendChild(table);
       wrap.appendChild(node('p','pm-note','Seeds 1–'+model.playoffTeams+' are the displayed field. '+(model.playoffTeams===6?'Top 2 receive a bye in the illustrative bracket. ':'')+'No clinch or elimination claim is made here.'));
       const detail=node('details','pm-rule-details');detail.appendChild(node('summary','','Points and tiebreaker totals'));
+      detail.querySelector('summary').dataset.pmFocus='tiebreakers';
+      detail.open=!!state.rulesOpen;
+      detail.addEventListener('toggle',()=>{if(detail.isConnected)state.rulesOpen=detail.open;});
       evaluation.rows.forEach(row=>detail.appendChild(node('p','pm-tiebreak-row',short(row)+': PF '+row.pf.toFixed(2)+' · PA '+row.pa.toFixed(2)+(row.unknownPointsGames||row.unknownAgainstGames?' · future points not fully estimated':' · scenario score inputs included'))));
       wrap.appendChild(detail);return wrap;
     }
@@ -241,6 +322,9 @@
       }catch(_error){announce('The link could not be copied. Your picks are still available in this page.');}
     }));
     const assumptions=node('details','pm-assumptions');assumptions.appendChild(node('summary','','How this machine works'));
+    assumptions.querySelector('summary').dataset.pmFocus='assumptions';
+    assumptions.open=!!state.assumptionsOpen;
+    assumptions.addEventListener('toggle',()=>{if(assumptions.isConnected)state.assumptionsOpen=assumptions.open;});
     assumptions.appendChild(node('p','pm-note','Official Sleeper standings through Week '+model.completedThrough+' are the starting point. Only remaining regular-season games are changed. Ranking uses winning percentage, then points for, then higher points against. Exact ties beyond that require a commissioner decision / coin flip; roster ID only keeps unresolved rows in a stable display order. Future PF / PA stay at current totals unless you enter final-score estimates. Partial scores and unfinished picks are never official results.'));
     assumptions.appendChild(node('p','pm-note','Sleeper allows commissioner-customized seeds. The shown playoff bracket is illustrative; a posted future matchup row is not proof of a playoff pairing. All calculations are local and free of AI-token charges.'));
     const sourceLink=node('a','','Sleeper’s official seeding and tiebreaker rules');sourceLink.href='https://support.sleeper.com/en/articles/4238872-can-i-set-tiebreakers';sourceLink.target='_blank';sourceLink.rel='noopener noreferrer';assumptions.appendChild(sourceLink);
@@ -252,29 +336,50 @@
     host.textContent='';host.appendChild(root.header('Playoff Machine','The Race to Six','Pick the remaining winners. See every manager’s path through the same playoff field.'));
     const links=node('div','pm-page-links');const compare=node('a','','Compare everyone’s schedules →');compare.href='schedule.html#compare';const odds=node('a','','Historical playoff odds →');odds.href='schedule.html#odds';links.append(compare,odds);host.appendChild(links);
     const status=node('div','pm-status'),content=node('div','pm-content');host.append(status,content);
-    let state=null,previousModel=null,version=0;
+    const media=root.matchMedia?.('(max-width: 720px)');
+    function positionLinks(){
+      const active=root.document.activeElement;
+      if(media.matches)host.appendChild(links);else host.insertBefore(links,status);
+      if(active&&links.contains(active))active.focus({preventScroll:true});
+    }
+    if(media){positionLinks();media.addEventListener('change',positionLinks);}
+    let state=null,previousModel=null,version=0,closed=false;
     async function refresh(force) {
       const request=++version;
       try {
         if(!state)status.textContent='Loading official standings and remaining matchups…';
         const bundle=await load({force});if(request!==version)return;
         const active=root.document.activeElement;
-        if(active&&content.contains(active)&&active.tagName==='INPUT') return; // Never interrupt someone typing a score.
+        const closing=postseason(bundle);
+        if(closed&&!closing)return; // An older cached week cannot reopen a closed machine.
+        if(!closing&&active&&content.contains(active)&&['INPUT','SELECT'].includes(active.tagName)){
+          // Leave the native picker or an in-progress score edit in place.
+          const cache=content.querySelector('.pm-tracker-cache');
+          if(cache&&bundle.snapshot.stale)cache.textContent='Using last available standings';
+          return;
+        }
         const focus=active&&content.contains(active)&&active.dataset?active.dataset.pmFocus:null;
         const model=root.FarmhoodPlayoffModel.createModel(bundle);
-        if(previousModel&&model.completedThrough<previousModel.completedThrough)throw new Error('Older feed');
+        if(!closing&&previousModel&&model.completedThrough<previousModel.completedThrough)throw new Error('Older feed');
         let notice='';
         if(!state){let saved='';try{saved=new URLSearchParams(root.location.search).get('scenario')||'';}catch(_error){}const restored=decodeScenario(saved,model);state={picks:restored.picks,scores:restored.scores,week:null,view:'standings'};notice=restored.notice;}
         else {
           const restored=decodeScenario(encodeScenario(previousModel,state.picks,state.scores),model);state.picks=restored.picks;state.scores=restored.scores;
           if(restored.notice!=='Shared scenario loaded. These are hypothetical choices.')notice=restored.notice;
         }
-        previousModel=model;
+        previousModel=model;closed=closing;
         const view=render(bundle,state);content.textContent='';content.appendChild(view.element);
         if(focus){const next=content.querySelector('[data-pm-focus="'+focus+'"]');if(next)next.focus({preventScroll:true});}
-        if(notice)view.element.querySelector('.pm-action-notice').textContent=notice;
+        const noticeBox=view.element.querySelector('.pm-action-notice');
+        if(notice&&noticeBox)noticeBox.textContent=notice;
         status.textContent='';status.appendChild(root.liveStatusBar(bundle.snapshot,()=>refresh(true)));
-      } catch(_error) { if(request!==version)return;status.textContent='Could not refresh verified league data. '+(state?'Your current scenario is still shown.':'No estimated standings have been substituted.');const retry=button('Try again',()=>refresh(true));status.appendChild(retry); }
+      } catch(_error) {
+        if(request!==version)return;
+        const cache=content.querySelector('.pm-tracker-cache');
+        if(cache)cache.textContent='Using last available standings';
+        status.textContent='Could not refresh verified league data. '+(state&&!closed?'Your current scenario is still shown.':'No estimated standings have been substituted.');
+        const retry=button('Try again',()=>refresh(true));status.appendChild(retry);
+      }
     }
     refresh(false);
     if(typeof root.startLivePolling==='function')root.startLivePolling(()=>refresh(true));

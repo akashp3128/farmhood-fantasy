@@ -176,6 +176,8 @@ function recordLabel(row){
 function liveFocusKey(root){
   const active=document.activeElement;
   const focused=active&&root&&root.contains(active)&&active.dataset?active.dataset.liveFocusKey||'':'';
+  // A user can keep navigating while a manual refresh is in flight.
+  if(active&&active!==document.body&&!root?.contains(active))return '';
   return focused||(root&&root.dataset&&root.dataset.restoreLiveFocus)||'';
 }
 function restoreLiveFocus(root,key){
@@ -220,15 +222,15 @@ function matchupSummarySide(team,direction,actualState,projectedState,projection
   const side=el('span',`side matchup-side${direction==='right'?' right':''}`);
   const name=el('span','nm');name.textContent=team.name;
   const totals=el('span','matchup-totals');
-  totals.append(matchupScoreTotal(team.name,'projected',projection,projectedState,isFinal,projectionLabel),matchupScoreTotal(team.name,'actual',team.points==null?0:team.points,actualState,isFinal,projectionLabel));
+  totals.append(matchupScoreTotal(team.name,'projected',projection,projectedState,isFinal,projectionLabel),matchupScoreTotal(team.name,'actual',team.points,actualState,isFinal,projectionLabel));
   side.append(name,totals);return side;
 }
 
 function matchupSummaryAria(a,b,actualStates,projectedStates,projected,weekState){
-  const actualValue=team=>(team.points==null?0:Number(team.points)).toFixed(1),projectedValue=value=>value==null||!Number.isFinite(Number(value))?'unavailable':Number(value).toFixed(1);
+  const actualValue=team=>Number.isFinite(team.points)?team.points.toFixed(1):'unavailable',projectedValue=value=>value==null||!Number.isFinite(Number(value))?'unavailable':Number(value).toFixed(1);
   const aActual=matchupScoreStateCopy('actual',actualStates[0],weekState==='Final').description,bActual=matchupScoreStateCopy('actual',actualStates[1],weekState==='Final').description;
   const aProjected=matchupScoreStateCopy('projected',projectedStates[0],false).description,bProjected=matchupScoreStateCopy('projected',projectedStates[1],false).description;
-  const scoreLabel=weekState==='Final'?'Final score':weekState==='Live'?'Live score':'Current score',forecastLabel=weekState==='Live'?'Estimated final':'Projection';
+  const scoreLabel=!Number.isFinite(a.points)||!Number.isFinite(b.points)?'Scores pending':weekState==='Final'?'Final score':weekState==='Live'?'Live score':'Current score',forecastLabel=weekState==='Live'?'Estimated final':'Projection';
   return `${a.name} versus ${b.name}. ${scoreLabel}: ${a.name} ${actualValue(a)}, ${aActual}; ${b.name} ${actualValue(b)}, ${bActual}. ${forecastLabel}: ${a.name} ${projectedValue(projected[0])}, ${aProjected}; ${b.name} ${projectedValue(projected[1])}, ${bProjected}. Open starting lineups.`;
 }
 
@@ -237,15 +239,23 @@ function liveStatusBar(snapshot,onRefresh){
   const main=el('div','live-status-main');
   main.setAttribute('role','status');main.setAttribute('aria-live','polite');
   main.appendChild(el('span','live-dot'));
-  const copy=el('span','live-status-copy');copy.textContent=state.label;main.appendChild(copy);
+  const copy=el('span','live-status-copy');copy.textContent=snapshot.stale?state.label.replace(/(?: ·)? live$/i,''):state.label;main.appendChild(copy);
   const detail=el('span','live-checked');
   detail.textContent=(snapshot.stale?'Last good feed · ':'Checked ')+liveTime(snapshot.fetchedAt);
   main.appendChild(detail);bar.appendChild(main);
   if(onRefresh){
     const button=el('button','live-refresh','Refresh');button.type='button';
     button.dataset.liveFocusKey='refresh';
-    button.addEventListener('click',async()=>{const host=button.closest('.live-home,.live-power,.live-matchups');if(host)host.dataset.restoreLiveFocus='refresh';button.disabled=true;button.textContent='Refreshing…';
-      try{await onRefresh();}finally{if(button.isConnected){button.disabled=false;button.textContent='Refresh';}}
+    button.addEventListener('click',async()=>{const host=button.closest('.live-home,.live-power,.live-matchups,.sched-status,.pm-status');
+      if(host)host.dataset.restoreLiveFocus='refresh';
+      button.disabled=true;button.textContent='Refreshing…';
+      try{await onRefresh();}finally{
+        if(button.isConnected){button.disabled=false;button.textContent='Refresh';}
+        if(host&&host.dataset.restoreLiveFocus){
+          if(!document.activeElement||document.activeElement===document.body)restoreLiveFocus(host,'refresh');
+          delete host.dataset.restoreLiveFocus;
+        }
+      }
     });
     bar.appendChild(button);
   }
@@ -256,7 +266,8 @@ function startLivePolling(refresh){
   let busy=false;
   const tick=async()=>{if(document.hidden||busy)return;busy=true;try{await refresh();}finally{busy=false;}};
   const timer=setInterval(tick,window.FarmhoodLive.refreshMs);
-  window.addEventListener('pagehide',()=>clearInterval(timer),{once:true});
+  // Cached pages resume their timers on Back. Dispose only on actual unload.
+  window.addEventListener('pagehide',event=>{if(!event.persisted)clearInterval(timer);});
 }
 function liveLoading(label){
   const box=el('div','live-loading');box.setAttribute('role','status');
@@ -270,7 +281,7 @@ function liveError(message){
 }
 
 /* ---------- HOME ---------- */
-let homeAnnouncement=null,homePlayerFeeds=null;
+let homeAnnouncement=null,homePlayerFeeds=null,mobileHome=null;
 function renderHome(){
   const m=L.meta, app=$('#app');
   if(window.FarmhoodAnnouncements)homeAnnouncement=window.FarmhoodAnnouncements.mount(app);
@@ -376,6 +387,7 @@ function renderHome(){
 
   const almanac=el('div','home-almanac');almanac.append(stats,left);if(recordsSection)almanac.appendChild(recordsSection);
   app.appendChild(clarityDisclosure('Open Almanac Highlights','Legacy totals, title history and all-time records',almanac,{className:'home-almanac-disclosure'}));
+  if(window.FarmhoodMobileHome)mobileHome=window.FarmhoodMobileHome.mount(app);
   animateCounts();
 }
 
@@ -388,6 +400,8 @@ function mountHomeLive(node){
       if(token!==request)return;
       if(homeAnnouncement)homeAnnouncement.update(snapshot);
       if(homePlayerFeeds)homePlayerFeeds.update(snapshot);
+      if(mobileHome)mobileHome.update(snapshot);
+      const focusedControl=liveFocusKey(node);
       const phase=window.FarmhoodLive.phase(snapshot);
       const standings=window.FarmhoodLive.standings(snapshot);
       const officialGames=Math.max(0,...standings.map(row=>row.games));
@@ -415,12 +429,13 @@ function mountHomeLive(node){
       node.appendChild(grid);
       const actions=el('div','live-actions');
       [['press.html','Read the Farmhood Press'],['matchups.html','Open live scoreboard'],['schedule.html','Schedule & bye radar'],['power-rankings.html','View live power rankings'],['payouts.html','View weekly payouts']].forEach(([href,label])=>{
-        const a=el('a','live-link',label+' →');a.href=href;actions.appendChild(a);
+        const a=el('a','live-link',label+' →');a.href=href;a.dataset.liveFocusKey=href;actions.appendChild(a);
       });
-      node.appendChild(actions);hasRendered=true;
+      node.appendChild(actions);restoreLiveFocus(node,focusedControl);hasRendered=true;
     }catch(_err){
       if(token!==request)return;
       if(homePlayerFeeds)homePlayerFeeds.update(null);
+      if(mobileHome)mobileHome.update(null);
       if(hasRendered)return;
       node.innerHTML='';node.appendChild(liveError('The 2026 feed could not connect. Historical records remain available.'));
     }
@@ -476,7 +491,7 @@ function showToast(msg){
 /* ---------- POWER RANKINGS ---------- */
 function renderPower(){
   const app=$('#app');
-  app.appendChild(header('2026 Live Power Rankings','Power Rankings',
+  app.appendChild(header('<span class="power-desktop-prefix">2026 Live </span>Power Rankings','Power Rankings',
     'A live, explainable power board built from the official Sleeper feed — current form, lineup strength, luck, movement and just enough league-approved disrespect.'));
   const mount=el('section','live-power');
   mount.appendChild(liveLoading('Calculating the live power board…'));app.appendChild(mount);
@@ -506,7 +521,9 @@ function mountLivePower(node){
       if(journeyController){journeyController.dispose();journeyController=null;}
       node.innerHTML='';node.appendChild(liveStatusBar(snapshot,()=>update(true)));
       if(players.source==='unavailable')node.appendChild(liveError('Starter projections are temporarily unavailable, so lineup strength is neutral and the remaining live signals stay unchanged.'));
-      if(ranking.provisional)node.appendChild(el('div','note live-provisional','● Provisional: the current week is still in progress, so scores and matchup leaders can move this table until Sleeper finalizes the results.'));
+      if(ranking.provisional)node.appendChild(el('div','note live-provisional',
+        '<span class="power-desktop-note">● Provisional: the current week is still in progress, so scores and matchup leaders can move this table until Sleeper finalizes the results.</span>'+
+        '<span class="power-phone-note">This week’s ranks can still change.</span>'));
       node.appendChild(renderPowerRankList(ranking,openManagers));
       if(window.FarmhoodPowerJourney){
         const journey=el('div','power-journey-mount');node.appendChild(journey);
@@ -598,38 +615,73 @@ function renderPowerStorylines(ranking){
 
 function renderPowerRankList(ranking,openManagers){
   const section=el('section','section power-bar-board'),head=el('div','power-bar-heading');
-  const title=el('h2','h');title.id='live-power-chart-title';title.textContent='Live Power Board';
+  const title=el('h2','h');title.id='live-power-chart-title';title.appendChild(el('span','power-board-name','Live Power Board'));
   const confidence=el('span','badge blue');confidence.textContent=ranking.confidence;title.appendChild(confidence);
   const hint=el('p','power-bar-hint');hint.textContent='The whole league, at a glance. Open a row for the breakdown.';
-  head.append(title,hint);section.appendChild(head);section.setAttribute('aria-labelledby',title.id);
+  const phoneHint=el('p','power-phone-hint');phoneHint.textContent='Tap for recent ranks.';
+  head.append(title,hint,phoneHint);section.appendChild(head);section.setAttribute('aria-labelledby',title.id);
   const comparison=el('p','power-bar-comparison');comparison.textContent='Movement: '+powerMovementContext(ranking);section.appendChild(comparison);
   const axis=el('div','power-bar-axis');axis.setAttribute('aria-hidden','true');
   const managerLabel=el('span','power-bar-axis-manager');managerLabel.textContent='Manager';
   const ticks=el('span','power-bar-ticks');[0,25,50,75,100].forEach(value=>{const tick=el('span','');tick.textContent=String(value);ticks.appendChild(tick);});
   const scoreLabel=el('span','power-bar-axis-score');scoreLabel.textContent='Score';axis.append(managerLabel,ticks,scoreLabel);section.appendChild(axis);
   const list=el('ol','power-bars');
+  const recent=window.FarmhoodPowerJourneyModel?.build(ranking,{range:'recent'});
   ranking.rows.forEach(row=>{
     const move=powerMove(row,ranking),score=powerBarScore(row.power),item=el('li',''),details=el('details','power-rank-item power-bar-row');
     details.dataset.manager=row.name;details.open=openManagers.has(row.name);
     const summary=el('summary','power-bar-summary');
-    summary.setAttribute('aria-label',`Rank ${row.rank}: ${row.name}. Power score ${score.available?score.label+' out of 100':'unavailable'}. Record ${recordLabel(row)}. ${move.label}. ${powerMovementContext(ranking)}. Power score breakdown.`);
-    const rank=el('span','power-bar-rank');rank.textContent='#'+row.rank;
+    const validRank=Number.isInteger(row.rank)&&row.rank>=1&&row.rank<=12;
+    summary.setAttribute('aria-label',`Rank ${validRank?row.rank:'unavailable'}: ${row.name}. Power score ${score.available?score.label+' out of 100':'unavailable'}. Record ${recordLabel(row)}. ${move.label}. ${powerMovementContext(ranking)}. Power score breakdown.`);
+    const rank=el('span','power-bar-rank');rank.textContent=validRank?'#'+row.rank:'—';
     const identity=el('span','power-bar-identity'),avatar=el('span','power-bar-avatar');avatar.setAttribute('aria-hidden','true');avatar.innerHTML=avatarImg(row.name,32);
     const copy=el('span','power-bar-copy'),name=el('b','power-bar-name');name.textContent=row.name;
     const meta=el('span','power-bar-meta'),record=el('small','power-bar-record');record.textContent=recordLabel(row)+' record';
     const movement=el('span','power-bar-move power-delta '+move.cls);movement.textContent=powerRankTransition(row,ranking);movement.title=move.label+'. '+powerMovementContext(ranking);
-    meta.append(record,movement);copy.append(name,meta);identity.append(avatar,copy);
+    const shortMove=el('span','power-phone-move power-delta '+move.cls);
+    shortMove.textContent=move.label.replace(/^Up /,'↑ ').replace(/^Down /,'↓ ');
+    meta.append(record,movement,shortMove);copy.append(name,meta);identity.append(avatar,copy);
     const track=el('span','power-bar-track'),fill=el('span','power-bar-fill');track.setAttribute('aria-hidden','true');
     fill.style.width=score.width+'%';fill.style.backgroundColor=powerBarColor(row.name);track.appendChild(fill);
     if(!score.available)track.classList.add('is-unavailable');
     const value=el('b','power-bar-value mono');value.textContent=score.label;
     const cue=el('span','power-list-cue power-bar-cue');cue.setAttribute('aria-hidden','true');summary.append(rank,identity,track,value,cue);
-    details.appendChild(summary);details.appendChild(renderPowerExplanation(row,ranking));
+    details.appendChild(summary);
+    if(recent)details.appendChild(renderPhoneRankTrend(row,recent));
+    details.appendChild(renderPowerExplanation(row,ranking));
+    details.addEventListener('keydown',event=>{
+      if(event.key==='Escape'&&details.open){event.preventDefault();details.open=false;summary.focus();}
+    });
     details.addEventListener('toggle',()=>{if(details.open)openManagers.add(row.name);else openManagers.delete(row.name);});
     item.appendChild(details);list.appendChild(item);
   });
   const note=el('p','power-bar-note');note.textContent='Power score uses a fixed 0–100 scale, not projected fantasy points. Colors identify managers. Rank changes compare the checkpoints shown above.';
   section.append(list,note);return section;
+}
+
+// Use the same recalculated checkpoints as the full journey. A missing rank is a gap, not #0.
+function renderPhoneRankTrend(row,model){
+  const box=el('figure','power-phone-trend'),caption=el('figcaption','');
+  caption.textContent='Recent rank · '+row.name;box.appendChild(caption);
+  const ranks=model.series.find(series=>series.name===row.name)?.values||[];
+  if(!ranks.some(Number.isInteger)){
+    const empty=el('p','');empty.textContent='No model checkpoints available.';box.appendChild(empty);return box;
+  }
+  const svgNode=(name,attrs)=>{const node=document.createElementNS('http://www.w3.org/2000/svg',name);for(const [key,value] of Object.entries(attrs))node.setAttribute(key,String(value));return node;};
+  const chart=svgNode('svg',{viewBox:'0 0 250 56','aria-hidden':'true',focusable:'false'}),step=250/ranks.length;
+  const x=i=>(i+.5)*step,y=rank=>5+(rank-1)*46/11,color=powerBarColor(row.name);
+  const list=el('ol','power-phone-checkpoints');
+  model.labels.forEach((label,i)=>{
+    const r=ranks[i],valid=Number.isInteger(r),live=i===model.liveIndex;
+    if(valid){
+      if(i&&Number.isInteger(ranks[i-1]))chart.appendChild(svgNode('line',{x1:x(i-1),y1:y(ranks[i-1]),x2:x(i),y2:y(r),stroke:color,'stroke-width':2,'stroke-dasharray':live?'3 3':'none'}));
+      chart.appendChild(svgNode('circle',{cx:x(i),cy:y(r),r:3,stroke:color,fill:live?'var(--surface)':color,'stroke-width':2}));
+    }
+    const point=el('li',''),when=el('small',''),rank=el('strong','');
+    when.textContent=label.replace(/^Preseason$/,'Pre').replace(/^Week (\d+) final$/,'W$1').replace(/^Week (\d+) Live$/,'W$1 Live');
+    rank.textContent=valid?'#'+r:'—';point.append(when,rank);list.appendChild(point);
+  });
+  box.append(chart,list);return box;
 }
 
 function renderPowerExplanation(row,ranking){
@@ -659,7 +711,7 @@ function renderPowerExplanation(row,ranking){
   ].forEach(([label,value])=>{const fact=el('div','power-fact'),a=el('span',''),b=el('strong','mono');a.textContent=label;b.textContent=value;fact.append(a,b);facts.appendChild(fact);});
   panel.appendChild(facts);
   const history=el('div','power-rank-history');
-  history.textContent='Rank checkpoints: '+ranking.trendLabels.map((label,index)=>`${label} #${ranking.trend[row.name][index]}`).join(' · ');
+  history.textContent='Rank checkpoints: '+(ranking.trendLabels||[]).map((label,index)=>{const r=ranking.trend?.[row.name]?.[index];return label+' '+(Number.isInteger(r)&&r>=1&&r<=12?'#'+r:'—');}).join(' · ');
   panel.appendChild(history);return panel;
 }
 
@@ -1008,46 +1060,162 @@ function renderMatchups(){
   app.appendChild(header('2026 Live Scoreboard','Matchups',
     'Official weekly matchups, scores and standings from Sleeper. The board refreshes automatically throughout the season.'));
   const mount=el('section','live-matchups');
-  mount.appendChild(liveLoading('Loading the Week 1 schedule…'));app.appendChild(mount);
+  mount.appendChild(liveLoading('Loading the scoreboard…'));app.appendChild(mount);
   const archive=renderArchivedMatchups(app);
   if(window.FarmhoodLive)mountLiveMatchups(mount,archive);
   else{mount.innerHTML='';mount.appendChild(liveError());archive.open=true;}
 }
 
+// Keep payout/schedule #week-N links working. Never reinterpret a broken link
+// as the same matchup number in a different week.
+function matchupRoute(location){
+  const query=new URLSearchParams(location.search),legacy=/^#week-(\d+)$/.exec(location.hash);
+  const raw=query.has('week')?query.get('week'):legacy?.[1],id=query.get('matchup');
+  const week=/^(?:[1-9]|1[0-8])$/.test(raw)&&query.getAll('week').length<=1?Number(raw):null;
+  const matchup=week&&/^[1-9]\d*$/.test(id)&&Number.isSafeInteger(Number(id))&&query.getAll('matchup').length===1?id:null;
+  return {week,matchup,invalid:(raw!=null&&!week)||(id!=null&&!matchup)};
+}
+
+function postedPair(group){
+  return /^[1-9]\d*$/.test(group.id)&&Number.isSafeInteger(Number(group.id))&&group.sides.length===2&&group.sides[0].rosterId!==group.sides[1].rosterId;
+}
+
 function mountLiveMatchups(node,archive){
-  const requestedWeek=typeof location!=='undefined'&&/^#week-(\d{1,2})$/.test(location.hash)?Number(location.hash.slice(6)):null;
-  let request=0,selectedWeek=requestedWeek,hasRendered=false;
-  const openMatchups=new Set();
-  const update=async force=>{
+  const phone=window.matchMedia('(max-width: 720px)'),openMatchups=new Set();
+  const heading=document.querySelector('.page-intro .title'),desktopTitle=heading.textContent;
+  let route=matchupRoute(location),request=0,view=null;
+  function selectWeek(week){
+    route={week};
+    history.replaceState(null,'','?week='+week);
+    update(false);
+  }
+  function openGame(matchup){
+    const {week}=view;
+    if(route.week&&route.week!==week)return; // A different week is still loading.
+    history.replaceState({farmhoodBoard:{week,matchup,scroll:window.scrollY}},'','?week='+week);
+    route={week,matchup};
+    history.pushState({farmhoodFromBoard:true},'','?week='+week+'&matchup='+matchup);
+    paint('open');
+  }
+  function back(){
+    if(history.state?.farmhoodFromBoard){history.back();return;}
+    // A direct link (including Home) has no prior scoreboard entry.
+    const {week}=view,matchup=route.matchup;
+    route={week};
+    history.replaceState(null,'','?week='+week);
+    paint('back',{week,matchup});
+  }
+  function paint(action,restore){
+    const {snapshot,week,rows,players}=view;
+    const groups=window.FarmhoodLive.groupMatchups(rows,snapshot.rosters);
+    const game=groups.find(group=>group.id===route.matchup&&postedPair(group));
+    const focused=phone.matches&&!!game;
+    const lostGame=route.matchup&&!game&&node.querySelector('.matchup-back')&&node.contains(document.activeElement);
+    heading.textContent=phone.matches?'Week '+week+(focused?' lineups':' scoreboard'):desktopTitle;
+    archive.hidden=focused;
+    if(!phone.matches&&game&&action)openMatchups.add(week+':'+game.id);
+    const navigation={phone:phone.matches,focused,groups:focused?[game]:groups,openGame,back,
+      missing:route.invalid||!!(route.matchup&&!game)};
+    renderLiveMatchups(node,snapshot,week,rows,players,openMatchups,selectWeek,()=>update(true),navigation);
+    if(lostGame)node.querySelector('.matchup-week-select select')?.focus({preventScroll:true});
+    if(!action)return;
+    if(focused){
+      node.querySelector('.matchup-back').focus({preventScroll:true});
+      window.scrollTo({top:0,behavior:'instant'});
+    }else if(game||restore?.week===week){
+      const key=week+':'+(game?.id||restore.matchup);
+      const target=[...node.querySelectorAll('.matchup-detail')].find(item=>item.dataset.matchupKey===key)?.querySelector('.matchup-summary');
+      target?.focus({preventScroll:true});
+      if(Number.isFinite(restore?.scroll))window.scrollTo({top:restore.scroll,behavior:'instant'});
+      else target?.scrollIntoView({block:'center',behavior:'instant'});
+    }
+  }
+  async function update(force,action,restore){
     const token=++request;
-    if(hasRendered)node.setAttribute('aria-busy','true');
+    node.setAttribute('aria-busy','true');
     try{
       const snapshot=await window.FarmhoodLive.load({force:!!force});
-      if(selectedWeek==null||selectedWeek<1||selectedWeek>snapshot.regularSeasonWeeks)selectedWeek=snapshot.currentWeek;
-      const rows=selectedWeek===snapshot.currentWeek?snapshot.matchups:await window.FarmhoodLive.loadWeek(selectedWeek);
-      const players=await window.FarmhoodLive.loadPlayers(snapshot,selectedWeek);
       if(token!==request)return;
-      renderLiveMatchups(node,snapshot,selectedWeek,rows,players,openMatchups,
-        week=>{selectedWeek=week;if(typeof history!=='undefined')history.replaceState(null,'',`#week-${week}`);update(false);},()=>update(true));
-      node.setAttribute('aria-busy','false');
-      hasRendered=true;
+      const week=route.week||snapshot.currentWeek;
+      const rows=week===snapshot.currentWeek?snapshot.matchups:await window.FarmhoodLive.loadWeek(week);
+      if(token!==request)return;
+      // The projections feed can take several seconds. Show actual points first.
+      if(phone.matches&&view?.week!==week){
+        view={snapshot,week,rows,players:{source:'loading',players:{},games:{}}};
+        paint(action,restore);action=null;
+      }
+      const players=await window.FarmhoodLive.loadPlayers(snapshot,week);
+      if(token!==request)return;
+      view={snapshot,week,rows,players};
+      paint(action,restore);
     }catch(_err){
       if(token!==request)return;
-      node.setAttribute('aria-busy','false');
-      if(hasRendered)return;
-      node.innerHTML='';node.appendChild(liveError('The 2026 scoreboard could not connect. The complete 2025 archive is open below.'));
-      archive.open=true;
+      if(view&&view.week===(route.week||view.week)){
+        view.snapshot={...view.snapshot,stale:true};
+        paint(action,restore);
+      }else{
+        view=null;archive.hidden=false;
+        node.innerHTML='';
+        node.appendChild(liveError('Scores could not connect. The complete 2025 archive is available below.'));
+        const retry=el('button','live-refresh','Retry');retry.type='button';retry.addEventListener('click',()=>update(true,'retry'));node.appendChild(retry);
+        if(route.week){
+          const current=el('button','live-refresh','Current week');current.type='button';current.addEventListener('click',()=>{
+            route={};history.replaceState(null,'',location.pathname);update(true);
+          });node.appendChild(current);
+        }
+        archive.open=true;
+      }
+    }finally{if(token===request)node.setAttribute('aria-busy','false');}
+  }
+  window.addEventListener('popstate',event=>{
+    route=matchupRoute(location);
+    if(view&&route.week===view.week)paint('back',event.state?.farmhoodBoard);
+    else update(false,'back',event.state?.farmhoodBoard);
+  });
+  phone.addEventListener('change',()=>{if(view)paint('resize');});
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&!event.defaultPrevented&&node.querySelector('.matchup-back')&&!document.querySelector('dialog[open]')){
+      event.preventDefault();back();
     }
-  };
-  update(false);
+  });
+  update(false,'initial',history.state?.farmhoodBoard);
   startLivePolling(()=>update(true));
 }
 
-function renderLiveMatchups(node,snapshot,selectedWeek,rows,playerFeed,openMatchups,onSelect,onRefresh){
-  const focusedControl=liveFocusKey(node);
-  const focused=document.activeElement&&node.contains(document.activeElement)&&document.activeElement.closest&&document.activeElement.closest('.matchup-detail');
-  const focusedKey=focused&&focused.dataset.matchupKey;
-  node.innerHTML='';node.appendChild(liveStatusBar(snapshot,onRefresh));
+function matchupWeekToolbar(snapshot,selectedWeek,onSelect,phone){
+  const lastWeek=Math.max(snapshot.regularSeasonWeeks,snapshot.currentWeek,selectedWeek);
+  const selector=el('div','matchup-week-toolbar');selector.setAttribute('role','group');selector.setAttribute('aria-label','Choose fantasy week');
+  const previous=el('button','matchup-week-step',phone?'←':'← Previous');previous.type='button';previous.disabled=selectedWeek<=1;
+  previous.setAttribute('aria-label','Previous week');previous.dataset.liveFocusKey='previous-week';
+  previous.addEventListener('click',()=>onSelect(Math.max(1,selectedWeek-1)));
+  const selectWrap=el('label','matchup-week-select'),selectLabel=el('span','','Jump to week'),select=document.createElement('select');
+  select.setAttribute('aria-label','Jump to fantasy week');
+  select.dataset.liveFocusKey='week-select';
+  Array.from({length:lastWeek},(_,index)=>index+1).forEach(week=>{
+    const option=document.createElement('option');option.value=String(week);option.textContent=`Week ${week}`;option.selected=week===selectedWeek;select.appendChild(option);
+  });
+  select.addEventListener('change',()=>onSelect(Number(select.value)));selectWrap.append(selectLabel,select);
+  const current=el('button','matchup-week-current','Current');current.type='button';current.disabled=selectedWeek===snapshot.currentWeek;
+  current.dataset.liveFocusKey='current-week';
+  current.setAttribute('aria-label',`Return to current Week ${snapshot.currentWeek}`);current.addEventListener('click',()=>onSelect(snapshot.currentWeek));
+  const next=el('button','matchup-week-step',phone?'→':'Next →');next.type='button';next.disabled=selectedWeek>=lastWeek;
+  next.setAttribute('aria-label','Next week');next.dataset.liveFocusKey='next-week';
+  next.addEventListener('click',()=>onSelect(Math.min(lastWeek,selectedWeek+1)));
+  if(phone){
+    selector.append(previous,selectWrap,next);
+    if(!current.disabled)selector.appendChild(current);
+  }else selector.append(previous,selectWrap,current,next);
+  return selector;
+}
+
+function renderLiveMatchups(node,snapshot,selectedWeek,rows,playerFeed,openMatchups,onSelect,onRefresh,navigation){
+  const {phone,focused,groups,missing}=navigation;
+  const active=document.activeElement;
+  const desk=node.querySelector('.desk-matchup-host');
+  const deskIndex=desk&&desk.contains(active)?[...desk.querySelectorAll('button,summary')].indexOf(active):-1;
+  const focusedControl=deskIndex>=0?'desk-'+deskIndex:liveFocusKey(node);
+  const standingsOpen=node.querySelector('.matchup-standings-disclosure')?.open||false;
+  node.innerHTML='';
   const scopedSnapshot=Object.assign({},snapshot,{currentWeek:selectedWeek,matchups:rows});
   let forecast=null;
   try{if(typeof window.FarmhoodLive.lineupWatch==='function')forecast=window.FarmhoodLive.lineupWatch(scopedSnapshot,playerFeed);}
@@ -1055,38 +1223,58 @@ function renderLiveMatchups(node,snapshot,selectedWeek,rows,playerFeed,openMatch
   const phase=forecast&&forecast.phase||window.FarmhoodLive.phase(scopedSnapshot),scored=window.FarmhoodLive.hasScoring(rows);
   const weekState=selectedWeek<snapshot.currentWeek?(scored?'Final':'No scores'):
     selectedWeek>snapshot.currentWeek?'Scheduled':phase.key==='live'?'Live':phase.key==='final'?'Final':'Scheduled';
-  const title=el('h2','h');
-  title.innerHTML=`<span class="bar"></span>Week ${selectedWeek} Scoreboard <span class="badge ${weekState==='Live'?'gold':'muted'}">${weekState}</span>`;
-  node.appendChild(title);
-  const selector=el('div','matchup-week-toolbar');selector.setAttribute('role','group');selector.setAttribute('aria-label','Choose fantasy week');
-  const previous=el('button','matchup-week-step','← Previous');previous.type='button';previous.disabled=selectedWeek<=1;
-  previous.dataset.liveFocusKey='previous-week';
-  previous.addEventListener('click',()=>onSelect(Math.max(1,selectedWeek-1)));
-  const selectWrap=el('label','matchup-week-select'),selectLabel=el('span','','Jump to week'),select=document.createElement('select');
-  select.setAttribute('aria-label','Jump to fantasy week');
-  select.dataset.liveFocusKey='week-select';
-  Array.from({length:snapshot.regularSeasonWeeks},(_,index)=>index+1).forEach(week=>{
-    const option=document.createElement('option');option.value=String(week);option.textContent=`Week ${week}`;option.selected=week===selectedWeek;select.appendChild(option);
-  });
-  select.addEventListener('change',()=>onSelect(Number(select.value)));selectWrap.append(selectLabel,select);
-  const current=el('button','matchup-week-current','Current');current.type='button';current.disabled=selectedWeek===snapshot.currentWeek;
-  current.dataset.liveFocusKey='current-week';
-  current.setAttribute('aria-label',`Return to current Week ${snapshot.currentWeek}`);current.addEventListener('click',()=>onSelect(snapshot.currentWeek));
-  const next=el('button','matchup-week-step','Next →');next.type='button';next.disabled=selectedWeek>=snapshot.regularSeasonWeeks;
-  next.dataset.liveFocusKey='next-week';
-  next.addEventListener('click',()=>onSelect(Math.min(snapshot.regularSeasonWeeks,selectedWeek+1)));
-  selector.append(previous,selectWrap,current,next);node.appendChild(selector);
+  const status=liveStatusBar(snapshot,onRefresh);
+  if(phone){
+    status.classList.toggle('live',weekState==='Live'&&!snapshot.stale);
+    const postseason=selectedWeek>snapshot.regularSeasonWeeks?'Postseason · ':'';
+    status.querySelector('.live-status-copy').textContent=postseason+(snapshot.stale?'Saved scores':weekState);
+    if(snapshot.stale)status.querySelector('.live-checked').textContent='Last checked '+liveTime(snapshot.fetchedAt);
+    if(focused){
+      const back=el('button','matchup-back','← Back to scores');back.type='button';back.dataset.liveFocusKey='matchup-back';
+      back.addEventListener('click',navigation.back);node.appendChild(back);
+    }
+    node.appendChild(status);
+  }else{
+    const title=el('h2','h');
+    title.innerHTML=`<span class="bar"></span>Week ${selectedWeek} Scoreboard <span class="badge ${weekState==='Live'?'gold':'muted'}">${weekState}</span>`;
+    node.append(status,title);
+  }
+  if(!focused)node.appendChild(matchupWeekToolbar(snapshot,selectedWeek,onSelect,phone));
+  if(missing){
+    const notice=el('p','note matchup-notice',`That matchup isn’t available. Showing the Week ${selectedWeek} scoreboard.`);
+    notice.setAttribute('role','status');node.appendChild(notice);
+  }
   const feedNote=el('div','lineup-feed-note');
-  feedNote.textContent=playerFeed.source==='unavailable'
-    ? 'Live scoring is connected. Player projections are temporarily unavailable. Pts labels show official results.'
-    : `League-scoring projections ${playerFeed.stale?'from the last available feed':'refreshed '+liveTime(playerFeed.fetchedAt)} · Pts labels show the official result; ${weekState==='Live'?'Est shows the live forecast':'Proj shows the lineup projection'}`;
-  node.appendChild(feedNote);
-  const payoutMount=el('div','payout-matchup-context');node.appendChild(payoutMount);
-  const board=el('div','live-board');node.appendChild(board);
-  drawLiveWeek(selectedWeek,rows,snapshot,board,weekState,playerFeed,openMatchups,forecast);
-  if(window.FarmhoodPayouts)window.FarmhoodPayouts.mountMatchupContext(payoutMount,board,selectedWeek);
+  if(phone){
+    feedNote.textContent=playerFeed.source==='loading'?'Loading player details…':playerFeed.source==='unavailable'?'Player projections unavailable.':
+      playerFeed.stale?'Projections from the last available feed.':'';
+  }else{
+    feedNote.textContent=playerFeed.source==='unavailable'
+      ? 'Player projections are temporarily unavailable. Pts labels show official results.'
+      : `League-scoring projections ${playerFeed.stale?'from the last available feed':'refreshed '+liveTime(playerFeed.fetchedAt)} · Pts labels show the official result; ${weekState==='Live'?'Est shows the live forecast':'Proj shows the lineup projection'}`;
+  }
+  if(feedNote.textContent)node.appendChild(feedNote);
+  const payoutMount=el('div','payout-matchup-context'),board=el('div','live-board');
+  const prizes=window.FarmhoodPayouts&&selectedWeek<=snapshot.regularSeasonWeeks;
+  if(!phone&&window.FarmhoodPayouts){
+    // Keep the desktop context line in place after the last weekly prize.
+    if(!prizes)payoutMount.appendChild(el('div','payout-context-loading','Weekly prizes cover the regular season. See Payouts for the full ledger.'));
+    node.appendChild(payoutMount);
+  }
+  node.appendChild(board);
+  drawLiveWeek(selectedWeek,groups,snapshot,board,weekState,playerFeed,openMatchups,forecast,navigation);
+  if(prizes){
+    if(phone)node.appendChild(payoutMount);
+    window.FarmhoodPayouts.mountMatchupContext(payoutMount,board,selectedWeek);
+  }
+  if(focused){
+    restoreLiveFocus(node,focusedControl);
+    return;
+  }
   const deskHost=el('div','desk-matchup-host');node.appendChild(deskHost);
   if(window.FarmhoodDesk)window.FarmhoodDesk.mountMatchup(deskHost,{snapshot,selectedWeek,rows,playerFeed,weekState,forecast});
+  // Keep focus on the active research control across automatic refreshes.
+  deskHost.querySelectorAll('button,summary').forEach((control,i)=>{control.dataset.liveFocusKey='desk-'+i;});
 
   const standings=window.FarmhoodLive.standings(snapshot);
   const completed=Math.max(0,...standings.map(row=>row.games));
@@ -1102,49 +1290,63 @@ function renderLiveMatchups(node,snapshot,selectedWeek,rows,playerFeed,openMatch
   sec.appendChild(el('div','note live-source-note','Scores and official records come directly from Sleeper; standings update after Sleeper finalizes the week.'));
   const standingsDisclosure=clarityDisclosure('Official 2026 Standings',`Through Week ${completed} · open for the full table`,sec,{className:'matchup-standings-disclosure'});
   standingsDisclosure.querySelector(':scope>summary').dataset.liveFocusKey='standings';node.appendChild(standingsDisclosure);
-  if(focusedKey){
-    const match=[...board.querySelectorAll('.matchup-detail')].find(item=>item.dataset.matchupKey===focusedKey);
-    const summary=match&&match.querySelector('summary');if(summary)summary.focus({preventScroll:true});
-  }else restoreLiveFocus(node,focusedControl);
+  standingsDisclosure.open=standingsOpen;
+  const target=[...node.querySelectorAll('[data-live-focus-key]')].find(control=>control.dataset.liveFocusKey===focusedControl);
+  restoreLiveFocus(node,focusedControl&&(!target||target.disabled)?'week-select':focusedControl);
 }
 
-function drawLiveWeek(week,rows,snapshot,board,weekState,playerFeed,openMatchups,forecast){
+function drawLiveWeek(week,groups,snapshot,board,weekState,playerFeed,openMatchups,forecast,navigation){
   board.innerHTML='';
-  const groups=window.FarmhoodLive.groupMatchups(rows,snapshot.rosters),forecastTeams=new Map(((forecast&&forecast.teams)||[]).map(team=>[Number(team.rosterId),team]));
+  const {phone,focused}=navigation;
+  const forecastTeams=new Map(((forecast&&forecast.teams)||[]).map(team=>[Number(team.rosterId),team]));
   if(!groups.length){board.appendChild(el('div','note',`No matchups are posted for Week ${week} yet.`));return;}
   groups.forEach(group=>{
-    if(group.sides.length<2){
-      const side=group.sides[0],bye=el('div','mw mw-bye');
-      bye.innerHTML=`<div class="side"><span class="nm">${side.name}</span></div><span class="vs">BYE</span>`;
+    if(!postedPair(group)){
+      const bye=el('div','mw mw-bye'),name=el('span','nm');
+      name.textContent=group.sides.map(side=>side.name).join(', ');
+      const side=el('div','side');side.appendChild(name);
+      bye.append(side,el('span','vs',!phone&&group.id.startsWith('bye-')?'BYE':'No pairing posted'));
       board.appendChild(bye);return;
     }
-    const [a,b]=group.sides,pa=a.points==null?0:a.points,pb=b.points==null?0:b.points;
+    const [a,b]=group.sides;
     const forecastA=forecastTeams.get(Number(a.rosterId)),forecastB=forecastTeams.get(Number(b.rosterId));
     const started=window.FarmhoodLive.hasScoring(group.sides)||Boolean(forecastA&&forecastA.startedAtCapture)||Boolean(forecastB&&forecastB.startedAtCapture);
-    const actualStates=matchupScoreStates(pa,pb,started),tied=actualStates[0]==='tie';
-    const status=weekState==='Final'?(tied?'FINAL · TIE':'FINAL'):started?(tied?'TIED':'LIVE'):weekState==='Live'?'UP NEXT':weekState.toUpperCase();
-    const lineups=[
-      window.FarmhoodLive.lineupFor(a,snapshot.rosterPositions,playerFeed),
-      window.FarmhoodLive.lineupFor(b,snapshot.rosterPositions,playerFeed)
-    ];
-    const projectionFor=team=>{
-      if(!team)return null;
-      const value=weekState==='Live'?team.projection:(team.pregameProjection!=null?team.pregameProjection:team.projection);
+    const completeScores=Number.isFinite(a.points)&&Number.isFinite(b.points);
+    const actualStates=matchupScoreStates(a.points,b.points,started&&completeScores),tied=actualStates[0]==='tie';
+    const status=!completeScores?'Pending':snapshot.stale?'Saved':weekState==='Final'?(tied?'FINAL · TIE':'FINAL'):started?(tied?'TIED':'LIVE'):weekState==='Live'?'UP NEXT':weekState.toUpperCase();
+    const projectionFor=(team,side)=>{
+      if(!team||!side.starters.length||playerFeed.source==='loading'||playerFeed.source==='unavailable')return null;
+      if(weekState==='Live'&&!Number.isFinite(side.points))return null;
+      const value=weekState==='Live'?team.projection:team.pregameProjection;
       return value==null?null:Number(value);
     };
-    const projected=[projectionFor(forecastA),projectionFor(forecastB)];
+    const projected=[projectionFor(forecastA,a),projectionFor(forecastB,b)];
     const projectedStates=matchupScoreStates(projected[0],projected[1],projected[0]!==null&&projected[1]!==null),isFinal=weekState==='Final';
-    const projectionLabel=weekState==='Live'?'Est':'Proj';
-    const key=week+':'+group.id,details=el('details','matchup-detail');details.dataset.matchupKey=key;
+    const projectionLabel=phone?(weekState==='Live'?'Est. final':'Projected'):(weekState==='Live'?'Est':'Proj');
+    const key=week+':'+group.id,details=el(phone?'article':'details','matchup-detail');details.dataset.matchupKey=key;
     details.dataset.managerA=a.name;details.dataset.managerB=b.name;
-    details.open=openMatchups.has(key);
-    const row=el('summary','mw matchup-summary');
-    row.setAttribute('aria-label',matchupSummaryAria(a,b,actualStates,projectedStates,projected,weekState));
+    const row=el(phone?(focused?'div':'button'):'summary','mw matchup-summary');
+    if(!focused){
+      row.dataset.liveFocusKey='game-'+key;
+      row.setAttribute('aria-label',matchupSummaryAria(a,b,actualStates,projectedStates,projected,weekState));
+      if(phone){row.type='button';row.addEventListener('click',()=>navigation.openGame(group.id));}
+    }
     const versus=el('span','vs'),versusLabel=el('span','', 'VS'),statusLabel=el('small','',status);versus.append(versusLabel,statusLabel);
-    const cue=el('span','lineup-cue'),openCue=el('span','cue-open','View lineups'),closeCue=el('span','cue-close','Hide lineups'),chevron=el('i','');chevron.setAttribute('aria-hidden','true');cue.append(openCue,closeCue,chevron);
-    row.append(matchupSummarySide(a,'left',actualStates[0],projectedStates[0],projected[0],isFinal,projectionLabel),versus,matchupSummarySide(b,'right',actualStates[1],projectedStates[1],projected[1],isFinal,projectionLabel),cue);
-    details.appendChild(row);details.appendChild(renderLineupPanel(group,snapshot,playerFeed,lineups));
-    details.addEventListener('toggle',()=>{if(details.open)openMatchups.add(key);else openMatchups.delete(key);});
+    row.append(matchupSummarySide(a,'left',actualStates[0],projectedStates[0],projected[0],isFinal,projectionLabel),versus,matchupSummarySide(b,'right',actualStates[1],projectedStates[1],projected[1],isFinal,projectionLabel));
+    if(!focused){
+      const cue=el('span','lineup-cue'),openCue=el('span','cue-open',phone?'View lineups →':'View lineups'),closeCue=el('span','cue-close','Hide lineups'),chevron=el('i','');
+      chevron.setAttribute('aria-hidden','true');cue.append(openCue,closeCue,chevron);row.appendChild(cue);
+    }
+    if(phone)row.querySelectorAll('.matchup-totals').forEach(totals=>totals.prepend(totals.lastElementChild));
+    details.appendChild(row);
+    if(!phone||focused){
+      const lineups=group.sides.map(side=>window.FarmhoodLive.lineupFor(side,snapshot.rosterPositions,playerFeed));
+      details.appendChild(renderLineupPanel(group,snapshot,playerFeed,lineups));
+    }
+    if(!phone){
+      details.open=openMatchups.has(key);
+      details.addEventListener('toggle',()=>{if(details.open)openMatchups.add(key);else openMatchups.delete(key);});
+    }
     board.appendChild(details);
   });
 }
@@ -1155,15 +1357,22 @@ function renderLineupPanel(group,snapshot,playerFeed,lineups){
   leftName.textContent=sides[0].name;rightName.textContent=sides[1].name;label.textContent='Starters';
   head.append(leftName,label,rightName);panel.appendChild(head);
   const list=el('div','lineup-duels'),length=Math.max(lineups[0].length,lineups[1].length);
+  function playerCard(player,index){
+    const side=sides[index];
+    const card=renderDuelPlayer(side.starters.length?player:{...player,name:'Not posted'},index?'right':'left');
+    card.setAttribute('role','group');card.setAttribute('aria-label',side.name);
+    return card;
+  }
+  if(!length)list.appendChild(el('p','note','Starting lineups have not been posted.'));
   for(let index=0;index<length;index++){
     const slotName=(lineups[0][index]&&lineups[0][index].slot)||(lineups[1][index]&&lineups[1][index].slot)||'FLEX';
     const empty={id:'0',slot:slotName,name:'Empty slot',position:slotName,team:'',opponent:'',injury:'',projection:null,points:null,image:''};
     const left=lineups[0][index]||empty,right=lineups[1][index]||empty;
     const duel=el('div','lineup-duel');duel.setAttribute('role','group');
     duel.setAttribute('aria-label',(left.slot||right.slot||'Starter')+' matchup');
-    duel.appendChild(renderDuelPlayer(left,'left'));
+    duel.appendChild(playerCard(left,0));
     const slot=el('span','duel-slot');slot.textContent=left.slot||right.slot||'—';duel.appendChild(slot);
-    duel.appendChild(renderDuelPlayer(right,'right'));list.appendChild(duel);
+    duel.appendChild(playerCard(right,1));list.appendChild(duel);
   }
   panel.appendChild(list);
   const foot=el('div','lineup-footnote');

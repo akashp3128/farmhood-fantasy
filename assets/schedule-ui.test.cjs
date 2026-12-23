@@ -17,7 +17,13 @@ class Element {
   }
   set textContent(value) { this._text = String(value); this.children.forEach(child => child.parentNode = null); this.children = []; }
   get textContent() { return this._text + this.children.map(child => child.textContent).join(''); }
-  appendChild(child) { child.parentNode = this; this.children.push(child); return child; }
+  insertBefore(child, reference) {
+    child.remove();
+    child.parentNode = this;
+    this.children.splice(this.children.indexOf(reference), 0, child);
+    return child;
+  }
+  appendChild(child) { child.remove(); child.parentNode = this; this.children.push(child); return child; }
   append(...children) { children.forEach(child => this.appendChild(child)); }
   setAttribute(key, value) { this.attributes[key] = String(value); }
   getAttribute(key) { return key === 'data-sched-focus' ? this.dataset.schedFocus : this.attributes[key]; }
@@ -183,4 +189,52 @@ test('mobile heatmap keeps a labeled keyboard scroll region and a single full-ca
   compare.click();
   assert.equal(h.context.location.hash, '#h2h');
   assert.ok(h.focus('select-a'));
+});
+
+test('untouched schedule defaults follow the breakpoint and respect explicit phone deep links', async () => {
+  const h = harness('', '');
+  h.context.innerWidth = 1280;
+  h.context.FarmhoodSchedule.mount(h.host); await settle();
+  assert.equal(h.context.location.hash, '#heat');
+  h.context.innerWidth = 390; h.events.resize[0]();
+  assert.equal(h.focus('schedule-view').value,'compare');
+  h.context.innerWidth = 1280; h.events.resize[0]();
+  assert.equal(h.context.location.hash,'#heat');
+  for(const hash of ['#heat','#fair','#compare','#bye','#odds','#h2h']){
+    const item=harness('',hash);item.context.innerWidth=320;
+    item.context.FarmhoodSchedule.mount(item.host);await settle();
+    assert.equal(item.focus('schedule-view').value,hash.slice(1));
+    item.context.innerWidth=1280;item.events.resize[0]();
+    assert.equal(item.context.location.hash,hash);
+    assert.equal(item.focus('tab-'+hash.slice(1)).getAttribute('aria-selected'),'true');
+  }
+});
+
+test('field URL choices and focus survive refresh, resize, and history traversal',async()=>{
+  const h=harness('?fieldTeam=2&fieldOwner=1&fieldView=list','#compare');
+  h.context.innerWidth=390;
+  const calls=[];
+  h.context.FarmhoodField={render(bundle,options){
+    const ui=bundle.fieldUi;
+    calls.push({...ui,phone:options.phone});
+    const picker=h.context.document.createElement('select');
+    picker.dataset.schedFocus=options.phone?'field-score-team':'field-mode-matrix';
+    picker.addEventListener('change',()=>{ui.teamId=ui.listTeamId='1';ui.scheduleId=ui.listOwnerId='2';options.onStateChange(ui);});
+    return picker;
+  }};
+  h.context.FarmhoodSchedule.mount(h.host);await settle();
+  assert.equal(calls[0].listTeamId,'2');assert.equal(calls[0].listOwnerId,'1');
+  const picker=h.focus('field-score-team');picker.focus();picker.emit('change');
+  assert.equal(new URLSearchParams(h.context.location.search).get('fieldTeam'),'1');
+  await h.refreshes[0]();await settle();
+  assert.equal(calls.at(-1).listOwnerId,'2');
+  assert.equal(h.context.document.activeElement,h.focus('field-score-team'));
+  h.context.innerWidth=1280;h.events.resize[0]();
+  assert.equal(calls.at(-1).phone,false);
+  assert.equal(h.context.document.activeElement,h.focus('field-mode-matrix'));
+  h.context.innerWidth=390;h.events.resize[0]();
+  assert.equal(calls.at(-1).listTeamId,'1');
+  h.context.location.search='?fieldView=weekly&fieldTeam=2&fieldWeek=1';h.events.popstate[0]();
+  assert.equal(calls.at(-1).week,1);
+  assert.equal(calls.at(-1).view,'weekly');
 });

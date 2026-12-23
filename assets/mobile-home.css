@@ -1,0 +1,61 @@
+@media(max-width:720px){
+  .page-home #app{padding-top:18px}
+  .mh-week,.mh-press{min-width:0}
+  .mh-kicker,.mh-cardhead{font:700 11px/1.5 'Public Sans',sans-serif;letter-spacing:.08em;color:var(--blue)}
+  .mh-heading{font:700 32px/1.2 var(--serif);margin:4px 0}
+  .mh-manager{margin:12px 0 5px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;font-weight:700}
+  .mh-manager select{min-width:0;flex:1;max-width:50%;min-height:44px;padding:0 8px;color:var(--text);border:1px solid var(--clarity-control-border);border-radius:var(--r);background:var(--surface);font:inherit;font-size:16px}
+  .mh-subhead{font:700 18px/1.4 var(--serif);margin:12px 0 8px}
+  .mh-scorecard{display:block;padding:12px 14px;margin:0 0 10px;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--blue);border-radius:var(--r)}
+  .mh-cardhead,.mh-side{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  .mh-cardhead{color:var(--muted);letter-spacing:.02em;margin-bottom:6px}.mh-state{color:var(--blue)}
+  .mh-side{font:700 16px/1.65 var(--serif);overflow-wrap:anywhere}.mh-side strong{font-size:23px;line-height:1.25;font-variant-numeric:tabular-nums}
+  .mh-open{font-size:14px;font-weight:700;color:var(--blue)}
+  .mh-open{display:block;margin-top:8px}.mh-story{display:flex;align-items:center;min-height:44px}
+  .mh-press{padding:14px;border-block:1px solid var(--line);background:var(--surface)}
+  .mh-story{font:700 18px/1.5 var(--serif);color:var(--blue)}
+  .mh-empty{font-size:14px;padding-block:8px}
+  .page-home .hero{margin-block:16px}.page-home .hero-inner{padding:18px;gap:8px}.page-home .hero-logo-wrap{display:none}.page-home .hero-head{font-size:24px}
+  .page-home .home-announcement{margin-block:16px}
+  .page-home .live-summary-item{min-width:0;overflow-wrap:anywhere}
+  .page-home .mh-manager select:focus-visible,.mh-scorecard:focus-visible,.mh-link:focus-visible,.mh-story:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+  .mh-week{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;column-gap:12px}
+  .mh-week>:not(.mh-heading,.mh-info){grid-column:1/-1}
+  .mh-info{font-size:13px;color:var(--muted);max-width:25ch;font-weight:600;text-align:right;justify-self:end;text-wrap:balance}
+  .mh-avatar{display:inline-flex;flex:none}
+  .mh-side{align-items:center;justify-content:flex-start;min-height:36px;gap:10px}
+  .mh-side strong{margin-left:auto;flex:none}
+  .mh-side+.mh-side{border-top:1px dotted var(--line)}
+  .mh-name{min-width:0;font-size:16px;line-height:1.3}
+  .mh-cardhead{font-size:12px}
+  .mh-state{display:flex;gap:6px;align-items:center}
+  .mh-actions{position:relative;width:100%;min-height:44px}
+  .mh-actions .mh-link,.mh-standings summary{font-size:14px;min-height:44px;display:flex;align-items:center;color:var(--blue);font-weight:700;cursor:pointer}
+  .mh-actions .mh-link{position:absolute;inset:0 auto auto 0;max-width:54%}
+  .mh-standings summary{justify-content:flex-end;gap:8px;margin-left:auto;width:fit-content;list-style:none}
+  .mh-standings summary::-webkit-details-marker{display:none}
+  .mh-standings summary::after{content:'+';color:var(--gold);font-size:20px}
+  .mh-standings[open] summary::after{content:'−'}
+  .mh-standings table{width:100%;font-size:14px;text-align:right;font-variant-numeric:tabular-nums;border-collapse:collapse}
+  .mh-standings caption{text-align:left;font:700 17px/1.5 var(--serif);margin:10px 0}
+  .mh-standings :is(th,td){padding:8px 4px;border-bottom:1px solid var(--line)}
+  .mh-standings th:first-child{text-align:left;overflow-wrap:anywhere}
+  .mh-standings td{white-space:nowrap}
+  .mh-standings summary:focus-visible{outline:3px solid var(--blue)}
+  .page-home .home-player-feeds{margin:12px 0 18px}
+  .page-home .home-feed-summary{display:grid;grid-template-columns:minmax(0,1fr) 16px;gap:4px 8px}
+  .page-home .home-feed-summary::after{grid-column:2;grid-row:1;justify-self:end}
+  .home-feed-teaser{grid-column:1/-1;font:500 14px/1.4 'Public Sans',sans-serif;color:var(--muted);overflow-wrap:anywhere}
+  .home-feed-panel[open] .home-feed-teaser{display:none}
+  .page-home .home-feed-select{font-size:16px}
+  .page-home .home-feed-attribution{padding:5px 2px;font-size:12px}
+  .page-home .home-feed-attribution a{display:inline;padding-block:4px}
+  .page-home .home-feed-left:has(details:not([open])) .home-feed-attribution{display:none}
+  .mh-story{overflow-wrap:anywhere}
+}
+@media(max-width:375px){
+  .mh-week{display:block}
+  .mh-info{max-width:none;justify-self:start;text-align:left}
+  .mh-manager{font-size:13px}
+  .mh-actions .mh-link,.mh-standings summary{font-size:13px}
+}

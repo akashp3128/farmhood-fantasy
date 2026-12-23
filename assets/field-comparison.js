@@ -93,13 +93,97 @@
     const cell = node('th', className, text); cell.scope = scope || 'col'; return cell;
   }
 
+  function weekCards(rows, body) {
+    rows.forEach(row => {
+      const card = node('article', 'field-week');
+      card.appendChild(node('h3', '', 'Week ' + row.week));
+      card.appendChild(node('p', 'field-week-result', 'Actual ' + row.actualResult + ' · Replayed ' + row.replayResult + (row.changed ? ' · changed' : ' · unchanged')));
+      card.appendChild(node('p', '', row.points.toFixed(2) + ' points against ' + row.opponent + ' (' + row.opponentPoints.toFixed(2) + ').'));
+      card.appendChild(node('p', 'field-meta', 'Original opponent: ' + row.originalOpponent + ' (' + row.originalPointsAgainst.toFixed(2) + ').' + (row.swapped ? ' Original head-to-head preserved.' : '')));
+      body.appendChild(card);
+    });
+  }
+
+  // This is one row of the same finalized-score matrix, not a second replay model.
+  function mobileList(data, ui, notify) {
+    const list = node('section', 'field-phone-list'), label = node('label', 'sched-field field-score-picker');
+    label.appendChild(node('span', '', 'Whose weekly scores?'));
+    const select = node('select');
+    select.dataset.schedFocus = 'field-score-team';
+    data.teams.forEach(team => {
+      const option = node('option', '', team.label === team.name ? team.name : team.label + ' · ' + team.name);
+      option.value = team.id; select.appendChild(option);
+    });
+    select.value = String(ui.listTeamId);
+    label.appendChild(select);
+    const actual = node('p', 'field-actual-line'); actual.setAttribute('aria-live', 'polite');
+    const hint = node('p', 'field-meta', 'Open a schedule for weekly results.');
+    const rows = node('div', 'field-phone-rows'); list.append(label, actual, hint, rows);
+    function paint() {
+      const index = data.teams.findIndex(team => team.id === ui.listTeamId), team = data.teams[index];
+      actual.textContent = '';
+      actual.append(node('span', '', team.label + '’s actual record'), node('strong', '', recordText(team.record)));
+      rows.textContent = '';
+      data.teams.forEach((owner, col) => {
+        const cell = data.matrix[index][col];
+        const details = node('details', 'field-schedule-row'), summary = node('summary');
+        const name = node('span', 'field-row-owner', owner.id === team.id ? owner.label + ' · own schedule' : owner.label + '’s schedule');
+        const rec = node('strong', 'field-row-record', recordText(cell.record));
+        const caption = node('small', 'field-row-caption', cell.status !== 'ready' ? 'Unavailable' : 'Replayed');
+        const stats = node('span', 'field-row-stats'); stats.append(caption, rec); summary.append(name, stats);
+        summary.dataset.schedFocus = 'field-list-' + owner.id;
+        summary.setAttribute('aria-label', name.textContent + ': ' + caption.textContent + ' ' + rec.textContent + '. Actual ' + recordText(team.record) + '. Week-by-week details.');
+        const body = node('div', 'field-breakdown-body');
+        function closeWeeks() {
+          details.open = false;
+          summary.focus();
+        }
+        function showWeeks() {
+          if (body.children.length) return;
+          if (cell.status === 'ready') weekCards(cell.rows, body);
+          else body.appendChild(node('p', 'field-note', 'Week-by-week results are unavailable for this comparison.'));
+          const close = node('button', 'field-close-weeks', 'Back to schedules ↑');
+          close.type = 'button'; close.dataset.schedFocus = 'field-close-' + owner.id;
+          close.addEventListener('click', closeWeeks); body.appendChild(close);
+        }
+        details.open = owner.id === ui.listOwnerId;
+        if (details.open) showWeeks();
+        details.append(summary, body); rows.appendChild(details);
+        details.addEventListener('keydown', event => {
+          if (event.key === 'Escape' && details.open) { event.preventDefault(); closeWeeks(); }
+        });
+        details.addEventListener('toggle', () => {
+          // Toggle events can arrive after a refresh, a rotation or a new selection.
+          if (details.isConnected === false || !rows.contains(details) || details.open === (ui.listOwnerId === owner.id)) return;
+          if (details.open) {
+            rows.querySelectorAll('details').forEach(other => { if (other !== details && other.open) other.open = false; });
+            showWeeks();
+            summary.scrollIntoView?.({block: 'nearest', behavior: 'instant'});
+          }
+          ui.listOwnerId = ui.scheduleId = details.open ? owner.id : null;
+          ui.teamId = ui.listTeamId; ui.week = null; ui.view = 'matrix';
+          notify();
+        });
+      });
+    }
+    select.addEventListener('change', () => {
+      if (!data.teams.some(t => t.id === select.value)) return;
+      ui.listTeamId = ui.teamId = select.value;
+      ui.listOwnerId = ui.scheduleId = ui.week = null; ui.view = 'matrix';
+      paint(); notify();
+    });
+    paint(); return list;
+  }
+
   function render(bundle, options) {
     if (!root.document) return null;
     const settings = options || {}, source = bundle || {};
     const data = buildModel(source, settings.desk, settings.config);
     const host = node('section', 'field-comparison');
     host.setAttribute('aria-label', 'Full league schedule comparison');
-    host.appendChild(node('h2', 'field-heading', 'Everyone’s record on every schedule'));
+    // The Schedule Desk remounts this panel on breakpoint changes, retaining fieldUi.
+    const phone = settings.phone ?? (Number(root.innerWidth) > 0 && Number(root.innerWidth) <= 720);
+    host.appendChild(node('h2', 'field-heading', phone ? 'Compare schedules' : 'Everyone’s record on every schedule'));
     if (data.status !== 'ready') {
       const text = data.status === 'unavailable' ? 'Schedule comparison is temporarily unavailable. The other season tools are still available.'
         : data.status === 'invalid' ? 'The manager identities are incomplete. No schedule records have been assumed.'
@@ -110,10 +194,18 @@
     }
     const ui = source.fieldUi || (source.fieldUi = {view: 'matrix', teamId: null, scheduleId: null, week: null});
     if (!['matrix', 'weekly'].includes(ui.view)) ui.view = 'matrix';
-    if (!data.teams.some(team => team.id === String(ui.teamId))) ui.teamId = null;
+    if (!data.teams.some(team => team.id === ui.listTeamId)) {
+      let saved = null;
+      if (phone) try { saved = root.localStorage.getItem('farmhood:mobile-manager:' + data.season + ':' + source.snapshot.leagueId); } catch (_err) {}
+      if (phone) ui.listTeamId = (data.teams.find(team => team.id === saved) || data.teams[0]).id;
+      ui.listOwnerId = null;
+    }
+    if (!data.teams.some(team => team.id === ui.listOwnerId)) ui.listOwnerId = null;
+    if (!data.teams.some(team => team.id === String(ui.teamId))) ui.teamId = ui.scheduleId = ui.week = null;
     if (!data.teams.some(team => team.id === String(ui.scheduleId))) ui.scheduleId = null;
     if (!Number.isInteger(Number(ui.week)) || Number(ui.week) < 1 || Number(ui.week) > data.regularSeasonWeeks) ui.week = null;
-    const meta = node('p', 'field-meta', data.season + ' · ' + data.weeks.length + ' finalized ' + (data.weeks.length === 1 ? 'week' : 'weeks') + ' compared · Actual scores only');
+    const weeksLabel = data.weeks.length + ' finalized ' + (data.weeks.length === 1 ? 'week' : 'weeks');
+    const meta = node('p', 'field-meta', phone ? weeksLabel + ' · Actual scores only' : data.season + ' · ' + weeksLabel + ' compared · Actual scores only');
     host.appendChild(meta);
     if (data.missingWeeks.length) host.appendChild(node('p', 'field-warning', 'Final data is unavailable for Week ' + data.missingWeeks.join(', ') + '. Every record below uses the same ' + data.weeks.length + ' captured weeks, not the complete season.'));
     if (data.stale) host.appendChild(node('p', 'field-warning', 'The league feed is cached. Refresh the Schedule Desk to check for more recent results or stat corrections.'));
@@ -126,13 +218,16 @@
     const detail = node('details', 'field-breakdown');
     const detailSummary = node('summary', '', 'Week-by-week for the selected comparison');
     const detailBody = node('div', 'field-breakdown-body');
+    detailSummary.dataset.schedFocus = 'field-detail';
     detail.append(detailSummary, detailBody); detail.hidden = true;
+    detail.open = !!ui.detailOpen;
+    detail.addEventListener('toggle', () => { if (detail.isConnected) ui.detailOpen = detail.open; });
     host.append(switches, summary, legend, boards, detail);
     host.appendChild(node('p', 'field-note field-method', 'Actual is the real record from the captured final weeks. Other records replay the same weekly scores against each schedule. Two-way swaps keep the original head-to-head intact; no team faces its own score. Ties count as half a win when comparing records. These are individual replays, not alternate league standings or predictions.'));
     let columns = 0, observer = null, attached = false;
 
     function notify() {
-      if (typeof settings.onStateChange === 'function') settings.onStateChange({view: ui.view, teamId: ui.teamId, scheduleId: ui.scheduleId, week: ui.week});
+      if (typeof settings.onStateChange === 'function') settings.onStateChange(ui);
     }
     function selection() {
       const team = data.teams.find(item => item.id === String(ui.teamId));
@@ -152,14 +247,7 @@
           : 'This comparison is unavailable. No missing result has been assumed.';
         if (cell.status === 'ready') {
           detail.hidden = false;
-          cell.rows.forEach(row => {
-            const card = node('article', 'field-week');
-            card.appendChild(node('h3', '', 'Week ' + row.week));
-            card.appendChild(node('p', 'field-week-result', 'Actual ' + row.actualResult + ' · Replayed ' + row.replayResult + (row.changed ? ' · changed' : ' · unchanged')));
-            card.appendChild(node('p', '', row.points.toFixed(2) + ' points against ' + row.opponent + ' (' + row.opponentPoints.toFixed(2) + ').'));
-            card.appendChild(node('p', 'field-meta', 'Original opponent: ' + row.originalOpponent + ' (' + row.originalPointsAgainst.toFixed(2) + ').' + (row.swapped ? ' Original head-to-head preserved.' : '')));
-            detailBody.appendChild(card);
-          });
+          weekCards(cell.rows, detailBody);
         }
       } else summary.textContent = ui.view === 'matrix' ? 'Read across a row: Actual is the real record; each manager’s column replays that manager’s schedule.' : 'All managers and all regular-season weeks. W, L and T are final results; a dash is not a finalized result.';
       host.querySelectorAll('[data-field-key]').forEach(button => {
@@ -172,7 +260,8 @@
       });
     }
     function choose(teamId, scheduleId, week) {
-      ui.teamId = teamId; ui.scheduleId = scheduleId; ui.week = week;
+      ui.teamId = ui.listTeamId = teamId; ui.scheduleId = ui.listOwnerId = scheduleId; ui.week = week;
+      ui.fullField = true;
       describe(); notify();
     }
     function cellButton(team, owner, week, cell) {
@@ -183,6 +272,7 @@
       button.type = 'button'; button.dataset.teamId = team.id;
       if (matrix) button.dataset.scheduleId = owner.id; else button.dataset.week = String(week);
       button.dataset.fieldKey = matrix ? 'm:' + team.id + ':' + owner.id : 'w:' + team.id + ':' + week;
+      button.dataset.schedFocus = 'field-cell-' + button.dataset.fieldKey;
       button.setAttribute('aria-pressed', 'false');
       const label = matrix ? team.label + ' (' + team.name + ') with ' + owner.label + '’s schedule: ' + recordText(cell.record) + '. Actual: ' + recordText(team.record) + '.'
         : team.label + ', Week ' + week + ': ' + (cell ? cell.actualResult + ', ' + cell.points.toFixed(2) + ' points against ' + cell.originalOpponent + ' ' + cell.originalPointsAgainst.toFixed(2) : week <= data.completedThrough ? 'final data unavailable' : 'not final');
@@ -192,16 +282,22 @@
     }
     function draw(force) {
       const width = host.clientWidth || Number(root.innerWidth) || 1036;
-      const count = ui.view === 'matrix' ? columnCount(width, data.teams.length) : columnCount(width, data.regularSeasonWeeks);
+      const listMode = phone && !ui.fullField;
+      const count = listMode ? -1 : ui.view === 'matrix' ? columnCount(width, data.teams.length) : columnCount(width, data.regularSeasonWeeks);
       if (!force && count === columns) return;
       columns = count;
       const active = root.document.activeElement;
       const focus = active && host.contains(active) && active.dataset ? active.dataset.fieldKey : null;
       boards.textContent = ''; legend.textContent = '';
       switches.querySelectorAll('button').forEach(button => {
-        const selected = button.dataset.fieldView === ui.view;
+        const selected = button.dataset.fieldView === (listMode ? 'list' : ui.view);
         button.className = 'field-view-button' + (selected ? ' active' : ''); button.setAttribute('aria-pressed', selected ? 'true' : 'false');
       });
+      summary.hidden = listMode; legend.hidden = listMode;
+      if (listMode) {
+        detail.hidden = true;
+        boards.appendChild(mobileList(data, ui, notify)); return;
+      }
       const keys = ui.view === 'matrix' ? [['better', 'Better than Actual'], ['same', 'Same as Actual'], ['worse', 'Worse than Actual']]
         : [['better', 'W · Win'], ['worse', 'L · Loss'], ['same', 'T · Tie'], ['unknown', '— · Not final / unavailable']];
       keys.forEach(item => { const key = node('span', 'field-key'); const swatch = node('span', 'field-swatch field-' + item[0]); swatch.setAttribute('aria-hidden', 'true'); key.append(swatch, node('span', '', item[1])); legend.appendChild(key); });
@@ -239,10 +335,16 @@
       describe();
       if (focus) { const target = host.querySelector('[data-field-key="' + focus + '"]'); if (target) target.focus({preventScroll: true}); }
     }
-    [['matrix', 'Every schedule'], ['weekly', 'Week by week']].forEach(item => {
+    (phone ? [['list', 'Team view'], ['matrix', 'Full matrix'], ['weekly', 'Weekly']] : [['matrix', 'Every schedule'], ['weekly', 'Week by week']]).forEach(item => {
       const button = node('button', 'field-view-button', item[1]); button.type = 'button'; button.dataset.fieldView = item[0];
       button.setAttribute('aria-pressed', ui.view === item[0] ? 'true' : 'false');
-      button.addEventListener('click', () => { ui.view = item[0]; draw(true); notify(); }); switches.appendChild(button);
+      button.dataset.schedFocus = 'field-mode-' + item[0];
+      button.addEventListener('click', () => {
+        ui.fullField = item[0] !== 'list';
+        if (ui.fullField) ui.view = item[0];
+        draw(true); notify();
+      });
+      switches.appendChild(button);
     });
     draw(true);
     if (typeof root.ResizeObserver === 'function') {

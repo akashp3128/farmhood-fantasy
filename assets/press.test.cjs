@@ -82,7 +82,7 @@ function metadata(row, overrides = {}) {
   };
 }
 
-async function browser(articles, { featured = articles[0].articleId, rows = articles.map((row) => metadata(row)) } = {}) {
+async function browser(articles, { search = '', featured = articles[0].articleId, rows = articles.map((row) => metadata(row)) } = {}) {
   const document = {
     activeElement: null,
     hidden: false,
@@ -93,7 +93,7 @@ async function browser(articles, { featured = articles[0].articleId, rows = arti
   document.app = new Element('main', document);
   const requested = [];
   const window = {
-    location: { href: 'https://farmhood.example/press.html' },
+    location: { href: 'https://farmhood.example/press.html' + search },
     async fetch(input) {
       const url = new URL(input, this.location.href);
       requested.push(url.pathname);
@@ -301,3 +301,26 @@ for (const complete of [true, false]) {
     assert.equal(view.panel.querySelector('.receipt-stat'), null);
   });
 }
+
+
+test('edition links resolve a published index ID and open its own tab', async () => {
+  const preview = article({articleId: 'preview-4', type: 'week_preview', forecastContext: undefined, source: {}});
+  const recap = article();
+  const view = await browser([preview, recap], {search: '?edition=recap-3'});
+  assert.deepEqual(view.requested, ['/content/articles/index.json', '/content/articles/recap-3.json']);
+  assert.equal(view.app.querySelector('#press-tab-recap').getAttribute('aria-selected'), 'true');
+  assertResultsOnly(view);
+});
+
+test('unknown, duplicate, draft and unsafe edition requests fall back to the featured article', async () => {
+  const featured = article();
+  const other = article({articleId: 'other'});
+  const rows = [metadata(featured), metadata(other, {status: 'published'}),
+    metadata(other, {articleId: 'draft', status: 'draft'}),
+    metadata(other, {articleId: 'unlisted', status: 'unlisted'}),
+    metadata(other, {articleId: 'unsafe', path: 'https://example.org/article.json'})];
+  for (const id of ['missing', 'draft', 'unlisted', 'unsafe', '../other.json', 'other&edition=other', '']) {
+    const view = await browser([featured, other], {rows, search: '?edition=' + id});
+    assert.deepEqual(view.requested, ['/content/articles/index.json', '/content/articles/recap-3.json']);
+  }
+});

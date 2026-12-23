@@ -167,7 +167,8 @@
       summary.style.minHeight='44px';header.appendChild(description);
       [header,controls,message,metadata,checked,list,showAll].forEach(node=>body.appendChild(node));
       details.appendChild(summary);details.appendChild(body);rail.appendChild(details);rail.appendChild(attribution);host.appendChild(rail);
-      const view={details,summary,controls,message,metadata,list,showAll,checked,rows:new Map(),all:false,userOpen:false,autoOpen:isWide()};
+      const teaser=element('span','home-feed-teaser');
+      const view={details,summary,teaser,controls,message,metadata,list,showAll,checked,rows:new Map(),all:false,userOpen:false,autoOpen:isWide()};
       details.open=view.autoOpen;
       listen(summary,'click',()=>{if(!disposed)view.userOpen=true;});
       listen(summary,'keydown',event=>{if(!disposed&&(event.key==='Enter'||event.key===' '))view.userOpen=true;});
@@ -191,6 +192,13 @@
       const value=text(managerSelect.value);
       state.manager=value==='all'||/^\d{1,3}$/.test(value)?value:'all';managerSelect.value=state.manager;rebuild();
     });
+    function updateTeaser(view){
+      // Only attach an excerpt on small screens. The wide rails retain their original summaries.
+      if(root.innerWidth<=720&&view.teaser.textContent){
+        if(!view.summary.contains(view.teaser))view.summary.appendChild(view.teaser);
+      }else view.teaser.remove();
+    }
+    listen(root,'resize',()=>{updateTeaser(league);updateTeaser(nfl);});
     function mediaChanged(){
       if(disposed)return;
       [league,nfl].forEach(view=>{if(!view.userOpen){view.autoOpen=isWide();view.details.open=view.autoOpen;}});
@@ -286,6 +294,8 @@
       const unavailable=!feed.state||/^(unavailable|error|unknown)$/i.test(feed.state);
       const items=(!unavailable&&Array.isArray(feed.items)?feed.items:[]).filter(item=>item&&text(item.id)&&text(item.headline))
         .slice().sort((a,b)=>(dateOf(b.publishedAt)?.getTime()||0)-(dateOf(a.publishedAt)?.getTime()||0));
+      view.teaser.textContent=items.length?(feed.stale?'Saved report · ':'')+text(items[0].headline):'';
+      updateTeaser(view);
       const fallback=feed.state==='loading'?'Checking player-news reports…':unavailable?'Player news is temporarily unavailable.':items.length?'':kind==='league'?'No reports in the latest public feed match the selected Farmhood roster.':'No recent player reports were supplied by RotoWire.';
       let message=text(feed.message)||fallback;
       if(feed.stale&&!unavailable&&dateOf(feed.fetchedAt))message+=(message?' ':'')+'Showing saved reports; a fresh feed check is unavailable.';

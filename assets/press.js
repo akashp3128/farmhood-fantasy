@@ -239,7 +239,11 @@
   async function loadIndex(){
     try{
       pressState.index=await fetchJSON('content/articles/index.json');
-      const featured=featuredMeta();
+      // Resolve only a single published index ID. Never use query text as a file path.
+      const ids=new URL(window.location.href).searchParams.getAll('edition');
+      const requested=ids.length===1&&ids[0]&&indexArticles().find(item=>
+        articleId(item)===ids[0]&&clean(item.status,'published').toLowerCase()==='published'&&safeArticleUrl(item.path));
+      const featured=requested||featuredMeta();
       if(!featured){renderEmptyEdition('The first edition is on the press','Published stories will appear here as soon as the newsroom releases them.');return;}
       const featuredKind=kindOf(featured);
       pressState.activeTab=['preview','recap','waivers'].includes(featuredKind)?featuredKind:'preview';

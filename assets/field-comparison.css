@@ -48,3 +48,36 @@
   .field-view-button{flex:1 1 125px;padding:10px 12px}
   .field-breakdown-body{grid-template-columns:1fr}
 }
+
+/* The phone picker already names the current view. Keep its heading for readers. */
+@media(max-width:720px){
+  .field-comparison{overflow-wrap:anywhere}
+  .field-comparison .field-heading{position:absolute;width:1px;height:1px;padding:0;margin:-1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+  .field-switches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:12px 0 16px}
+  .field-view-button{font-size:.875rem;padding:8px 4px;line-height:1.25;border-color:var(--clarity-control-border);border-radius:var(--r)}
+  .field-legend[hidden],.field-summary[hidden]{display:none}
+  .field-score-picker{gap:6px}
+  .field-score-picker span{font-size:.9375rem;line-height:1.4;font-weight:700;color:var(--text);text-transform:none;letter-spacing:0}
+  .field-score-picker select{border-radius:var(--r)}
+  .field-actual-line{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:12px 0 6px;font:700 1rem/1.4 var(--serif)}
+  .field-actual-line strong,.field-row-record{white-space:nowrap;letter-spacing:0;font-variant-numeric:tabular-nums}
+  .field-actual-line strong{font-size:1.5rem}
+  .field-phone-rows{border-block:2px solid var(--text)}
+  .field-schedule-row+ .field-schedule-row{border-top:1px solid var(--line)}
+  .field-schedule-row>summary{display:grid;grid-template-columns:minmax(0,1fr) auto 18px;align-items:center;gap:10px;min-height:60px;padding:9px 4px;list-style:none;cursor:pointer}
+  .field-schedule-row>summary::-webkit-details-marker{display:none}
+  .field-schedule-row>summary::after{content:'+';text-align:center;font-size:1.25rem;font-weight:700;color:var(--gold)}
+  .field-schedule-row[open]>summary::after{content:'−'}
+  .field-schedule-row>summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+  .field-schedule-row[open]>summary{background:var(--blue-dim)}
+  .field-row-owner{font:700 1rem/1.4 var(--serif)}
+  .field-row-stats{display:flex;align-items:flex-end;flex-direction:column;line-height:1.3}
+  .field-row-caption{font-size:.8125rem;color:var(--muted)}
+  .field-row-record{font-size:1.125rem}
+  .field-schedule-row .field-breakdown-body{grid-template-columns:1fr;gap:8px;padding-block:8px}
+  .field-close-weeks{min-height:44px;background:var(--surface);color:var(--blue);border:1px solid var(--line);font:inherit;font-weight:700;cursor:pointer}
+  .field-caption{overflow-wrap:anywhere}
+  .field-result{min-width:0}
+  .field-scroll{scroll-padding-inline-start:146px}
+  .field-table .field-actual{overflow-wrap:anywhere}
+}
